@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pre-Trade Lens — Demo</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<!--
+  Values come from case.json via js/calc.js + js/ui.js. Markup text is fallback
+  content: ui.js replaces anything carrying a data-* binding (data-v, data-w,
+  data-left, data-aria, data-cls, data-pill, data-href, data-value, data-max,
+  data-ref, data-list). Body classes are derived from application state:
+    view:      v00 | v01 | v02 | v03        (v00 = Import portfolio, before the journey)
+    import:    cn-idle | cn-running | cn-done | cn-failed   (the account import)
+    selection: sel-none | sel-stock        (a stock is chosen in Your plan)
+    trade:     st-empty | st-pop           (a valid, fundable trade exists)
+    plan:      plan-open | plan-closed     (Your plan panel; 01 starts collapsed)
+    portf.:    pf-collapsed | pf-expanded
+    persp.:    pv-before | pv-after        (portfolio tabs other than Overview)
+    irm:       irm-pending | irm-applied   (an Iron Mountain basis was adopted)
+    claims:    ck-none | ck-done           (a completed check for the current text)
+    record:    rec-none | rec-saved        (a decision summary was saved)
+    freshness: sum-current | sum-outdated  (saved record vs live inputs)
+    saved:     claim-checked | claim-unchecked (the saved record's claim status)
+    strip:     strip-on                    (compact strip scroll condition met)
+    guide tab: gd-activity | gd-help       (which drawer panel is showing)
+-->
+<body class="v00 cn-idle sel-none st-empty plan-closed pf-collapsed pv-before irm-pending ck-none rec-none sum-current claim-unchecked gd-activity">
+
+  <!-- ===== Shared header ===== -->
+  <header class="app-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark">◎</span>
+        <span class="brand-name">Pre-Trade Lens</span>
+        <span class="demo-label">Demo</span>
+      </div>
+      <div class="header-actions">
+        <!-- Bilingual by design, so the switch itself is never translated -->
+        <div class="lang-switch" role="group" aria-label="Language / 语言" data-no-i18n>
+          <button type="button" class="lang-opt on" data-action="set-lang" data-lang="en" aria-pressed="true">English</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button type="button" class="lang-opt" data-action="set-lang" data-lang="zh" aria-pressed="false">简体中文</button>
+        </div>
+        <!-- Below 1100px the right-edge tabs are hidden, so this is the way in -->
+        <button class="btn btn-ghost header-guide" data-action="toggle-guide" aria-expanded="false" aria-controls="guide-drawer">Guide</button>
+        <button class="btn btn-ghost" data-action="reset">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="load-error" data-load-error hidden>
+    <div class="wrap"><b>case.json could not be loaded</b> — <span data-load-error-text></span>
+      Check that js/case-data.js and case.json sit next to index.html, then reload.</div>
+  </div>
+
+  <!-- ===== Import portfolio (precedes 01 Claims check; Reset returns here) ===== -->
+  <section id="view-00" class="connect-view">
+    <div class="wrap connect-wrap">
+      <div class="card connect-card">
+        <h1 class="connect-title">Import portfolio</h1>
+        <p class="connect-lede" data-v="acct.lede">Pre-Trade Lens reads the holdings you already own and checks one proposed purchase against your own limits — single-company concentration, technology-related exposure and allocation — before you place it. It does not trade, and nothing leaves this page.</p>
+
+        <button type="button" class="acct-row" data-action="connect-account" data-aria="acct.rowAria">
+          <span class="acct-id">
+            <span class="acct-broker" data-v="acct.label">Mirae Asset ••••4821</span>
+            <span class="acct-sub" data-v="acct.sub">Brokerage account · holdings as of 2026-09-30</span>
+          </span>
+          <span class="acct-go only-cn-idle" data-v="acct.go">Connect →</span>
+        </button>
+
+        <div class="import-box">
+          <p class="import-head">
+            <span data-v="imp.title">Reading your holdings…</span>
+            <span class="pill muted" data-pill="imp.pill">0 of 9 checks</span>
+          </p>
+          <ol class="import-steps" data-list="imp.steps">
+            <template>
+              <li class="import-step">
+                <span class="ist-mark" data-v="mark">✓</span>
+                <span class="ist-text"><b data-v="label">Account identified</b> <span data-v="detail">Mirae Asset ••••4821 · USD · holdings as of 2026-09-30.</span></span>
+                <span class="pill ok" data-pill="pill">OK</span>
+              </li>
+            </template>
+            <li class="import-step">
+              <span class="ist-mark">✓</span>
+              <span class="ist-text"><b>Account identified</b> <span>Mirae Asset ••••4821 · USD · holdings as of 2026-09-30.</span></span>
+              <span class="pill ok">OK</span>
+            </li>
+          </ol>
+
+          <div class="import-fail only-cn-failed">
+            <p class="field-error" data-v="imp.fail">Import stopped — the holdings do not reconcile.</p>
+            <p class="hint" data-v="imp.failHint">Nothing was loaded, so no portfolio, check or summary is shown. Fix the source data and connect again.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-outline btn-sm" data-action="connect-retry">Try again</button>
+            </div>
+          </div>
+
+          <p class="apply-note import-done only-cn-done" data-v="imp.done">Portfolio loaded — continuing to 01 Claims check…</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Portfolio overview ===== -->
+  <section class="portfolio-overview">
+    <div class="wrap">
+      <!-- Collapsed summary (always visible) -->
+      <div class="pf-summary">
+        <div class="pf-total">
+          <span class="pf-total-label">Portfolio total</span>
+          <span class="pf-total-value" data-v="alloc.total.money">$250,000</span>
+        </div>
+        <div class="pf-alloc">
+          <div class="alloc-chip"><span>Equity</span><b data-v="pf.equity.money">$169,000</b><i data-v="pf.equity.pct1">67.6%</i></div>
+          <div class="alloc-chip"><span>Bonds</span><b data-v="pf.bonds.money">$58,000</b><i data-v="pf.bonds.pct1">23.2%</i></div>
+          <div class="alloc-chip"><span>Cash</span><b data-v="pf.cash.money">$23,000</b><i data-v="pf.cash.pct1">9.2%</i></div>
+        </div>
+        <div class="pf-controls">
+          <div class="ba-toggle" role="group" aria-label="Before or after view">
+            <button class="on" data-ba="pv-before">Before</button><button data-ba="pv-after">After</button>
+          </div>
+          <button class="btn btn-outline" data-action="toggle-portfolio">
+            <span class="only-pf-collapsed">View portfolio</span>
+            <span class="only-pf-expanded">Hide portfolio</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Expanded details: six sub-views -->
+      <div class="pf-details only-pf-expanded">
+        <div class="pf-tabs" role="tablist">
+          <button class="pf-tab on" data-pf-tab="overview">Overview</button>
+          <button class="pf-tab" data-pf-tab="holdings">Holdings</button>
+          <button class="pf-tab" data-pf-tab="companies">Companies</button>
+          <button class="pf-tab" data-pf-tab="sectors">Sectors</button>
+          <button class="pf-tab" data-pf-tab="risk">Risk</button>
+          <button class="pf-tab" data-pf-tab="tech">Business connections</button>
+        </div>
+
+        <!-- Overview -->
+        <div class="pf-panel on" data-pf-panel="overview">
+          <div class="pv-head">
+            <span class="pv-title">Allocation · before and after the purchase</span>
+          </div>
+          <div class="legend">
+            <span class="lg"><i class="sw equity"></i>Equity</span>
+            <span class="lg"><i class="sw bonds"></i>Bonds</span>
+            <span class="lg"><i class="sw cash"></i>Cash</span>
+          </div>
+
+          <div class="ab-block">
+            <div class="ab-label">Before purchase<span class="ab-sub muted">Baseline</span></div>
+            <div class="stack100" role="img" data-aria="ov.before.aria" aria-label="Before purchase: equity 67.6% ($169,000), bonds 23.2% ($58,000), cash 9.2% ($23,000)">
+              <span class="s equity" data-w="ov.before.equity.w" style="width:67.6%" data-v="ov.before.equity.pct1">67.6%</span>
+              <span class="s bonds" data-w="ov.before.bonds.w" style="width:23.2%" data-v="ov.before.bonds.pct1">23.2%</span>
+              <span class="s cash" data-w="ov.before.cash.w" style="width:9.2%" data-v="ov.before.cash.pct1">9.2%</span>
+            </div>
+            <div class="ab-values">
+              <span><i class="dot equity"></i><span data-v="ov.before.equity.label">Equity $169,000</span></span>
+              <span><i class="dot bonds"></i><span data-v="ov.before.bonds.label">Bonds $58,000</span></span>
+              <span><i class="dot cash"></i><span data-v="ov.before.cash.label">Cash $23,000</span></span>
+            </div>
+          </div>
+
+          <div class="ab-block only-pop">
+            <div class="ab-label">After purchase<span class="ab-sub muted" data-v="ov.after.sub">$15,000 NVDA · 75 shares</span></div>
+            <div class="stack100" role="img" data-aria="ov.after.aria" aria-label="After purchase: equity 73.6% ($184,000), bonds 23.2% ($58,000), cash 3.2% ($8,000)">
+              <span class="s equity" data-w="ov.after.equity.w" style="width:73.6%" data-v="ov.after.equity.pct1">73.6%</span>
+              <span class="s bonds" data-w="ov.after.bonds.w" style="width:23.2%" data-v="ov.after.bonds.pct1">23.2%</span>
+              <span class="s cash" data-w="ov.after.cash.w" style="width:3.2%" data-v="ov.after.cash.pct1"></span>
+            </div>
+            <div class="ab-values">
+              <span><i class="dot equity"></i><span data-v="ov.after.equity.label">Equity $184,000</span></span>
+              <span><i class="dot bonds"></i><span data-v="ov.after.bonds.label">Bonds $58,000</span></span>
+              <span><i class="dot cash"></i><span data-v="ov.after.cash.label">Cash $8,000</span></span>
+            </div>
+          </div>
+
+          <div class="ab-block only-empty">
+            <div class="ab-label">After purchase</div>
+            <p class="empty-inline">No valid trade yet — the after-purchase bar is unavailable. Select <b data-v="plan.stockOption">NVDA</b> and enter an amount in <b>Your plan</b>; the baseline above stays as it is.</p>
+          </div>
+
+          <div class="ab-deltas only-pop">
+            <span class="delta up" data-cls="ov.delta.equity.cls" data-v="ov.delta.equity.text">Equity +6.0 pts</span>
+            <span class="delta flat" data-cls="ov.delta.bonds.cls" data-v="ov.delta.bonds.text">Bonds unchanged</span>
+            <span class="delta down" data-cls="ov.delta.cash.cls" data-v="ov.delta.cash.text">Cash −6.0 pts</span>
+            <span class="delta total" data-v="ov.delta.total">Total still $250,000</span>
+          </div>
+        </div>
+
+        <!-- Holdings -->
+        <div class="pf-panel" data-pf-panel="holdings">
+          <div class="pv-head">
+            <span class="pv-title">Holdings · <span class="only-pv-before">before purchase</span><span class="only-pv-after">after purchase</span></span>
+          </div>
+          <p class="pv-note only-empty">No valid trade yet — the baseline holdings are shown and the after-purchase view is unavailable. Select NVDA and enter an amount in Your plan.</p>
+          <table class="tbl holdings-tbl">
+            <thead><tr><th>Holding</th><th>Type</th><th>Qty</th><th>Price</th><th>Value</th><th>Components</th></tr></thead>
+            <tbody data-list="holdings">
+              <template data-tpl="fund">
+                <tr><td data-v="name">VOO · Vanguard S&amp;P 500 ETF</td><td data-v="type">Stock ETF</td><td data-v="qty">125</td><td data-v="price">$560</td><td data-v="value">$70,000</td><td><button class="linkish" data-action="expand-fund" data-ref="data-fund|fundId" data-v="action">Expand ETF ▾</button></td></tr>
+              </template>
+              <template data-tpl="plain">
+                <tr><td data-v="name">AAPL · Apple Inc.</td><td data-v="type">Stock</td><td data-v="qty">50</td><td data-v="price">$240</td><td data-v="value">$12,000</td><td data-v="action">—</td></tr>
+              </template>
+              <template data-tpl="new">
+                <tr class="row-new"><td><span data-v="name">NVDA · NVIDIA Corp.</span> <i class="new-tag">new</i></td><td data-v="type">Stock</td><td data-v="qty">75</td><td data-v="price">$200</td><td data-v="value">$15,000</td><td data-v="action">—</td></tr>
+              </template>
+              <template data-tpl="detail">
+                <tr class="fund-detail-row"><td colspan="6">
+                  <div class="fund-look">
+                    <span class="fund-look-head" data-v="head">Look-through · VOO $70,000</span>
+                    <ul class="fund-look-list" data-list="rows">
+                      <template><li><b data-v="id">NVDA</b><span data-v="name">NVIDIA</span><i data-v="weight">7% weight</i><b data-v="amount">$4,900</b></li></template>
+                    </ul>
+                    <p class="fund-look-note" data-v="note">Tracked companies account for 21.5% of this fund.</p>
+                  </div>
+                </td></tr>
+              </template>
+              <tr><td>VOO · Vanguard S&amp;P 500 ETF</td><td>Stock ETF</td><td>125</td><td>$560</td><td>$70,000</td><td><button class="linkish">Expand ETF ▾</button></td></tr>
+            </tbody>
+          </table>
+          <p class="hint"><button class="help-link" data-action="open-help" data-help="hm-holdings">How ETF look-through works</button></p>
+        </div>
+
+        <!-- Companies -->
+        <div class="pf-panel" data-pf-panel="companies">
+          <div class="pv-head">
+            <span class="pv-title">Single-company exposure · <span class="only-pv-before">before purchase</span><span class="only-pv-after">after purchase</span></span>
+          </div>
+          <p class="pv-note only-empty">No valid trade yet — the baseline is shown and the after-purchase view is unavailable. Select NVDA and enter an amount in Your plan.</p>
+          <div class="legend">
+            <span class="lg"><i class="sw direct"></i>Held directly</span>
+            <span class="lg"><i class="sw etf"></i>Held through ETFs (look-through)</span>
+            <span class="lg only-pv-after"><i class="sw purchase"></i>New purchase</span>
+            <span class="lg"><i class="sw capline"></i><span data-v="cmp.capLegend">8% single-issuer cap</span></span>
+          </div>
+
+          <div class="cmp-rows" data-list="cmp.rows">
+            <template>
+              <div class="cmp-row">
+                <span class="cmp-name" data-v="name">NVDA · NVIDIA</span>
+                <span class="cmp-track">
+                  <span class="cmp-fill">
+                    <i class="cseg direct" data-w="direct.w"></i>
+                    <i class="cseg etf" data-w="etf.w"></i>
+                    <i class="cseg new only-pv-after" data-w="purchase.w"></i>
+                  </span>
+                  <i class="cap-line" data-left="cap.left"></i>
+                </span>
+                <span class="cmp-val only-pv-before" data-cls="before.valCls" data-v="before.val">3.04% · $7,600</span>
+                <span class="cmp-val only-pv-after" data-cls="after.valCls" data-v="after.val">9.04% · $22,600</span>
+                <span class="cmp-status only-pv-before"><span class="pill ok" data-pill="before.pill">Within</span></span>
+                <span class="cmp-status only-pv-after"><span class="pill ok" data-pill="after.pill">Over cap</span></span>
+              </div>
+            </template>
+            <div class="cmp-row">
+              <span class="cmp-name">NVDA · NVIDIA</span>
+              <span class="cmp-track">
+                <span class="cmp-fill">
+                  <i class="cseg etf" style="width:30.4%"></i>
+                  <i class="cseg new only-pv-after" style="width:60%"></i>
+                </span>
+                <i class="cap-line" style="left:80%"></i>
+              </span>
+              <span class="cmp-val only-pv-before">3.04% · $7,600</span>
+              <span class="cmp-val breach-text only-pv-after">9.04% · $22,600</span>
+              <span class="cmp-status only-pv-before"><span class="pill ok">Within</span></span>
+              <span class="cmp-status only-pv-after"><span class="pill breach">Over cap</span></span>
+            </div>
+            <div class="cmp-row axis-row" data-keep>
+              <span class="cmp-name"></span>
+              <span class="cmp-track axis">
+                <i class="t0">0%</i><i data-left="cmp.axis.midLeft" style="left:50%" data-v="cmp.axis.mid">5%</i><i class="tcap" data-left="cmp.axis.capLeft" style="left:80%" data-v="cmp.axis.cap">8% cap</i><i class="tend" data-v="cmp.axis.end">10%</i>
+              </span>
+              <span></span><span></span>
+            </div>
+          </div>
+
+          <p class="hint"><button class="help-link" data-action="open-help" data-help="hm-holdings">What is and is not covered</button></p>
+        </div>
+
+        <!-- Sectors -->
+        <div class="pf-panel" data-pf-panel="sectors">
+          <div class="pv-head">
+            <span class="pv-title">Sector weights · <span class="only-pv-before">before purchase</span><span class="only-pv-after">after purchase</span></span>
+          </div>
+          <p class="pv-note only-empty">No valid trade yet — the baseline is shown and the after-purchase view is unavailable. Select NVDA and enter an amount in Your plan.</p>
+
+          <div class="sec-group" data-list="sec.equity">
+            <template>
+              <div class="sec-row">
+                <span class="sec-name"><span data-v="name">Information technology</span> <i data-v="note">formal</i></span>
+                <span class="sec-track">
+                  <span class="sec-fill it only-pv-before" data-cls="before.fillCls" data-w="before.w"></span>
+                  <span class="sec-fill it only-pv-after" data-cls="after.fillCls" data-w="after.w"></span>
+                  <i data-cls="capCls" data-left="sec.cap.left" class="sec-cap-line"></i>
+                  <i data-cls="capTagCls" data-left="sec.cap.left" data-v="sec.cap.label" class="sec-cap-tag hidden">35% cap</i>
+                </span>
+                <span class="sec-val only-pv-before" data-v="before.val">24.85% · $62,130</span>
+                <span class="sec-val only-pv-after" data-v="after.val">30.85% · $77,130</span>
+                <span class="sec-delta only-pv-after" data-v="delta">+6.0 pts</span>
+              </div>
+            </template>
+            <span class="sec-group-label" data-keep data-v="sec.groupLabel">Equity sectors</span>
+            <div class="sec-row">
+              <span class="sec-name">Information technology <i>formal</i></span>
+              <span class="sec-track">
+                <span class="sec-fill it only-pv-before" style="width:71%"></span>
+                <span class="sec-fill it only-pv-after" style="width:88.1%"></span>
+              </span>
+              <span class="sec-val only-pv-before">24.85% · $62,130</span>
+              <span class="sec-val only-pv-after">30.85% · $77,130</span>
+              <span class="sec-delta only-pv-after">+6.0 pts</span>
+            </div>
+          </div>
+
+          <div class="sec-group non-equity" data-list="sec.other">
+            <template>
+              <div class="sec-row">
+                <span class="sec-name"><span data-v="name">Bonds</span> <i data-v="note"></i></span>
+                <span class="sec-track">
+                  <span class="sec-fill bonds only-pv-before" data-cls="before.fillCls" data-w="before.w"></span>
+                  <span class="sec-fill bonds only-pv-after" data-cls="after.fillCls" data-w="after.w"></span>
+                </span>
+                <span class="sec-val only-pv-before" data-v="before.val">23.20% · $58,000</span>
+                <span class="sec-val only-pv-after" data-v="after.val">23.20% · $58,000</span>
+                <span class="sec-delta only-pv-after" data-v="delta"></span>
+              </div>
+            </template>
+            <span class="sec-group-label" data-keep>Not equity</span>
+            <div class="sec-row">
+              <span class="sec-name">Bonds</span>
+              <span class="sec-track"><span class="sec-fill bonds" style="width:66.3%"></span></span>
+              <span class="sec-val">23.20% · $58,000</span>
+              <span class="sec-delta"></span>
+            </div>
+            <div class="sec-row axis-row" data-keep>
+              <span class="sec-name"></span>
+              <span class="sec-track axis"><i class="t0">0%</i><i data-left="sec.axis.t10" style="left:28.6%">10%</i><i data-left="sec.axis.t20" style="left:57.1%">20%</i><i data-left="sec.axis.t30" style="left:85.7%">30%</i><i class="tend" data-v="sec.axis.end">35%</i></span>
+              <span></span><span></span>
+            </div>
+          </div>
+
+          <p class="hint"><button class="help-link" data-action="open-help" data-help="hm-holdings">How the sector view is built</button></p>
+        </div>
+
+        <!-- Risk -->
+        <div class="pf-panel" data-pf-panel="risk">
+          <div class="pv-head">
+            <span class="pv-title">Market sensitivity (beta) · <span class="only-pv-before">before purchase</span><span class="only-pv-after">after purchase</span></span>
+          </div>
+          <p class="pv-note only-empty">No valid trade yet — the baseline is shown and the after-purchase view is unavailable. Select NVDA and enter an amount in Your plan.</p>
+
+          <div class="beta-grid">
+            <div class="beta-main">
+              <div class="beta-num-wrap">
+                <span class="beta-num only-pv-before" data-v="beta.before.num">1.02</span>
+                <span class="beta-num only-pv-after" data-v="beta.after.num">1.09</span>
+                <span class="beta-of">Equity beta · <span class="only-pv-before">before</span><span class="only-pv-after">after</span></span>
+                <span class="pill muted only-pv-before" data-pill-base="pill muted only-pv-before" data-pill="beta.before.pill">Close to the market</span>
+                <span class="pill warn only-pv-after" data-pill-base="pill warn only-pv-after" data-pill="beta.after.pill">More sensitive than before</span>
+              </div>
+              <div class="beta-scale">
+                <div class="beta-track">
+                  <i class="beta-bench" style="left:50%"><span>Market 1.0</span></i>
+                  <i class="beta-marker only-pv-before" data-left="beta.before.left" style="left:51%"><span data-v="beta.before.num">1.02</span></i>
+                  <i class="beta-marker after only-pv-after" data-left="beta.after.left" style="left:54.5%"><span data-v="beta.after.num">1.09</span></i>
+                </div>
+                <div class="beta-ticks"><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span><span>2.0</span></div>
+              </div>
+              <p class="beta-expl"><button class="help-link" data-action="open-help" data-help="hm-risk">What this estimate uses</button></p>
+            </div>
+
+            <div class="beta-side">
+              <div class="beta-cover">
+                <b>What this estimate covers</b>
+                <span class="only-pv-before" data-v="beta.before.cover">Your 7 equity holdings ($169,000), weighted by value. Bonds ($58,000) and cash ($23,000) are excluded — no beta is supplied for them.</span>
+                <span class="only-pv-after" data-v="beta.after.cover">Your 8 equity holdings ($184,000), including the new $15,000 NVIDIA position, weighted by value. Bonds ($58,000) and cash ($8,000) are excluded.</span>
+              </div>
+
+              <div class="table-scroll">
+                <table class="tbl beta-tbl">
+                  <thead><tr><th>Holding</th><th>Supplied beta</th><th>Value</th><th>Weight of equity</th></tr></thead>
+                  <tbody data-list="beta.rows">
+                    <template data-tpl="plain">
+                      <tr><td data-v="name">VOO · Vanguard S&amp;P 500 ETF</td><td data-v="beta">1.00</td><td data-v="value">$70,000</td><td><span class="only-pv-before" data-v="before.weight">41.4%</span><span class="only-pv-after" data-v="after.weight">38.0%</span></td></tr>
+                    </template>
+                    <template data-tpl="new">
+                      <tr class="only-pv-after"><td><span data-v="name">NVDA · NVIDIA Corp.</span> <i class="new-tag">new</i></td><td data-v="beta">1.80</td><td data-v="value">$15,000</td><td data-v="after.weight">8.2%</td></tr>
+                    </template>
+                    <tr><td>VOO · Vanguard S&amp;P 500 ETF</td><td>1.00</td><td>$70,000</td><td><span class="only-pv-before">41.4%</span><span class="only-pv-after">38.0%</span></td></tr>
+                    <tr class="row-total" data-keep>
+                      <td>Equity beta</td><td>—</td>
+                      <td><span class="only-pv-before" data-v="beta.before.equityValue">$169,000</span><span class="only-pv-after" data-v="beta.after.equityValue">$184,000</span></td>
+                      <td><span class="only-pv-before" data-v="beta.before.num">1.02</span><span class="only-pv-after" data-v="beta.after.num">1.09</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <p class="hint"><button class="help-link" data-action="open-help" data-help="hm-risk">Beta inputs and the stress test</button></p>
+        </div>
+
+        <!-- Business connections -->
+        <div class="pf-panel" data-pf-panel="tech">
+          <div class="pv-head">
+            <span class="pv-title">Business connections</span>
+          </div>
+          <div class="legend">
+            <span class="lg"><i class="sw line-counted"></i>Counted in the total now</span>
+            <span class="lg only-irm-pending"><i class="sw line-pending"></i>Pending your choice — not counted</span>
+            <span class="lg"><i class="sw direct"></i>Owned directly</span>
+            <span class="lg"><i class="sw etf"></i>Owned through ETFs (look-through)</span>
+          </div>
+
+          <div class="bc-flow">
+            <div class="bc-sources">
+              <!-- source 1 -->
+              <div class="bc-src counted">
+                <div class="bc-head"><b>Existing tech holdings</b><span class="pill ok" data-pill="bc.own.pill">Already counted</span></div>
+                <p class="bc-desc" data-v="bc.own.desc">Formal information technology you already own: the tech stocks in your account plus the tech slices inside your ETFs.</p>
+                <span class="bc-contrib" data-v="bc.own.contrib">$62,130 · 24.85 pts of the total</span>
+                <details class="bc-more">
+                  <summary>Breakdown</summary>
+                  <div class="bc-sub own">
+                    <span class="bc-sub-label">Owned directly</span>
+                    <ul class="bc-list" data-list="bc.own.direct">
+                      <template><li data-v="text">AAPL · Apple — $12,000</li></template>
+                      <li>AAPL · Apple — $12,000</li>
+                    </ul>
+                  </div>
+                  <div class="bc-sub fund">
+                    <span class="bc-sub-label">Owned through ETFs <i>look-through</i></span>
+                    <ul class="bc-list" data-list="bc.own.etf">
+                      <template><li data-v="text">VOO · IT slice — $22,400</li></template>
+                      <li>VOO · IT slice — $22,400</li>
+                    </ul>
+                  </div>
+                  <p class="bc-note">Includes <b data-v="bc.own.nvdaBold">$7,600 of NVIDIA</b> already held through VOO and QQQ — counted once here, never again in the purchase below.</p>
+                </details>
+              </div>
+
+              <!-- source 2 -->
+              <div class="bc-src planned only-pv-after only-pop">
+                <div class="bc-head"><b data-v="bc.plan.title">This NVIDIA purchase</b><span class="pill fact" data-pill="bc.plan.pill">Planned purchase</span></div>
+                <p class="bc-desc" data-v="bc.plan.desc">$15,000 · 75 shares. NVIDIA supplies the GPUs and data-center hardware behind the same AI build-out your ETF tech slices already track, and it is formally information technology — so it counts in full, with no assumption needed.</p>
+                <span class="bc-contrib" data-v="bc.plan.contrib">+$15,000 · +6.00 pts of the total</span>
+                <p class="bc-note" data-v="bc.plan.note">Only the new $15,000 is added here; the $7,600 of NVIDIA inside your ETFs stays in Existing tech holdings, so nothing is counted twice.</p>
+              </div>
+
+              <!-- source 3 -->
+              <div class="bc-src connection">
+                <div class="bc-head"><b>Iron Mountain</b><span class="pill mixed" data-pill="bc.irm.pill">New tech-connection</span></div>
+                <p class="bc-desc">Your <span data-v="bc.irm.holding">$18,000</span> holding is formally <b>real estate (REIT)</b> and keeps that classification. Its disclosed data center business — <b data-v="bc.irm.revenueBold">~11.64% of FY2025 revenue</b> <span data-v="bc.irm.facts">($803.4M of $6,901.7M)</span> — is a potential technology connection: it houses and operates the facilities that AI demand fills.</p>
+                <span class="bc-contrib pending only-irm-pending" data-v="bc.irm.pending">Potential +$2,095 · +0.84 pts — not counted yet</span>
+                <span class="bc-contrib only-irm-applied" data-v="bc.irm.applied">Adopted 11.64% · +$2,095 · +0.84 pts — counted</span>
+                <p class="bc-note only-irm-pending">Excluded from the total until you adopt a basis in ② Portfolio impact → Business connections.</p>
+                <p class="bc-note only-irm-applied" data-v="bc.irm.appliedNote">Applied basis: FY2025 revenue proxy (11.64%). The real estate classification is unchanged — this only adds to the technology-related check.</p>
+              </div>
+            </div>
+
+            <div class="bc-gap">
+              <svg class="bc-flows f3" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path class="fl" d="M0,14.5 C55,14.5 45,50 100,50" vector-effect="non-scaling-stroke"/>
+                <path class="fl" d="M0,48 C40,48 60,50 100,50" vector-effect="non-scaling-stroke"/>
+                <path class="fl pending" d="M0,83.3 C55,83.3 45,50 100,50" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <svg class="bc-flows f2" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path class="fl" d="M0,22 C55,22 45,50 100,50" vector-effect="non-scaling-stroke"/>
+                <path class="fl pending" d="M0,74 C55,74 45,50 100,50" vector-effect="non-scaling-stroke"/>
+              </svg>
+            </div>
+
+            <div class="bc-total-node">
+              <span class="bc-total-label">Tech-related exposure</span>
+              <div class="bc-tv tv-bp"><b data-v="bc.tv.bp.money">$62,130</b><span class="bc-pct" data-v="bc.tv.bp.pct">24.85% of the portfolio</span><span class="bc-room" data-v="bc.tv.bp.room">10.15 pts of headroom to the 35% limit</span></div>
+              <div class="bc-tv tv-ba"><b data-v="bc.tv.ba.money">$64,225</b><span class="bc-pct" data-v="bc.tv.ba.pct">25.69% of the portfolio</span><span class="bc-room" data-v="bc.tv.ba.room">9.31 pts of headroom to the 35% limit</span></div>
+              <div class="bc-tv tv-ap"><b data-v="bc.tv.ap.money">$77,130</b><span class="bc-pct" data-v="bc.tv.ap.pct">30.85% of the portfolio</span><span class="bc-room" data-v="bc.tv.ap.room">4.15 pts of headroom to the 35% limit</span></div>
+              <div class="bc-tv tv-aa"><b data-v="bc.tv.aa.money">$79,225</b><span class="bc-pct" data-v="bc.tv.aa.pct">31.69% of the portfolio</span><span class="bc-room" data-v="bc.tv.aa.room">3.31 pts of headroom to the 35% limit</span></div>
+              <span class="pill ok only-pv-before" data-pill-base="pill only-pv-before" data-pill="bc.tv.pillBefore">Within the 35% limit</span>
+              <span class="pill ok only-pv-after" data-pill-base="pill only-pv-after" data-pill="bc.tv.pillAfter">Within the 35% limit</span>
+              <div class="bc-cap">
+                <div class="bc-cap-track">
+                  <i class="bc-cap-fill f-bp" data-w="bc.cap.bp" style="width:62.1%"></i>
+                  <i class="bc-cap-fill f-ba" data-w="bc.cap.ba" style="width:64.2%"></i>
+                  <i class="bc-cap-fill f-ap" data-w="bc.cap.ap" style="width:77.1%"></i>
+                  <i class="bc-cap-fill f-aa" data-w="bc.cap.aa" style="width:79.2%"></i>
+                  <i class="bc-cap-line" data-left="bc.cap.line" style="left:87.5%"><span data-v="bc.cap.lineLabel">35% limit</span></i>
+                </div>
+              </div>
+              <ul class="bc-incl">
+                <li data-v="bc.incl.own">Existing tech holdings — $62,130</li>
+                <li class="only-pv-after only-pop" data-v="bc.incl.plan">This NVIDIA purchase — $15,000</li>
+                <li class="only-irm-applied" data-v="bc.incl.applied">Iron Mountain adopted 11.64% — $2,095</li>
+                <li class="excluded only-irm-pending"><span data-v="bc.incl.pending">Iron Mountain potential $2,095</span> — <b>not counted yet</b></li>
+              </ul>
+            </div>
+          </div>
+
+          <p class="hint"><button class="help-link" data-action="open-help" data-help="hm-connections">Ownership, shared activity and coverage</button></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Main navigation ===== -->
+  <nav class="main-nav">
+    <div class="wrap nav-inner">
+      <button class="nav-step on" data-goto="v01"><span class="step-no">01</span> Claims check</button>
+      <button class="nav-step" data-goto="v02"><span class="step-no">02</span> Portfolio impact</button>
+      <button class="nav-step" data-goto="v03"><span class="step-no">03</span> Decision summary</button>
+    </div>
+  </nav>
+
+  <!-- ===== Main content ===== -->
+  <main class="wrap layout">
+
+    <!-- Shared trade-plan panel (left). Collapsible on 01, hidden on 03. -->
+    <aside class="trade-plan card">
+      <button class="plan-slim" data-action="toggle-plan" aria-expanded="false">
+        <span data-v="plan.slim">Your plan</span><i class="plan-slim-caret" aria-hidden="true">▸</i>
+      </button>
+      <div class="plan-body">
+        <h2 class="panel-title">Your plan
+          <button class="plan-toggle" data-action="toggle-plan" aria-expanded="true">Hide ▴</button>
+        </h2>
+
+        <!-- Stock to buy -->
+        <div class="field">
+          <label class="field-label" for="stock-select">Stock to buy</label>
+          <select id="stock-select" class="input">
+            <option value="">Choose a stock…</option>
+            <option value="NVDA" data-v="plan.stockOptionFull">NVDA · NVIDIA Corp.</option>
+            <!-- Visible demo coverage only: no price, holding or check exists for these -->
+            <option value="" disabled>AMD · Advanced Micro Devices — Not supported in this demo</option>
+            <option value="" disabled>AVGO · Broadcom — Not supported in this demo</option>
+            <option value="" disabled>TSM · Taiwan Semiconductor (ADR) — Not supported in this demo</option>
+            <option value="" disabled>AMZN · Amazon.com — Not supported in this demo</option>
+            <option value="" disabled>GOOGL · Alphabet — Not supported in this demo</option>
+          </select>
+        </div>
+
+        <!-- No stock selected yet -->
+        <div class="only-sel-none plan-empty">
+          <p class="empty-inline">Select a stock to enable the trade inputs and results. The selector stays enabled on every view.</p>
+        </div>
+
+        <!-- Stock selected: amount controls -->
+        <div class="only-sel-stock">
+          <div class="field">
+            <label class="field-label" for="amount">Purchase amount</label>
+            <div class="amount-row">
+              <span class="prefix">$</span>
+              <input id="amount" class="input amount-input" type="text" inputmode="decimal" autocomplete="off" value="" data-value="plan.amountInput" />
+            </div>
+            <input id="amount-slider" class="slider" type="range" min="0" max="23000" step="100" value="0" data-max="plan.sliderMax" data-value="plan.sliderValue" aria-label="Purchase amount slider" />
+            <div class="slider-ends">
+              <span>0</span>
+              <span data-v="plan.sliderEnd">$23,000 (all available cash)</span>
+            </div>
+            <p class="field-error" role="alert" data-v="plan.error"></p>
+            <div class="shares-block">
+              <span class="shares-label">Shares to buy</span>
+              <span class="shares-count" data-v="plan.shares">75</span>
+              <span class="shares-ref" data-v="plan.priceRef">Reference price $200</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rules: visible before and after stock selection -->
+        <div class="field">
+          <label class="field-label">Applied limits &amp; allocation targets</label>
+          <ul class="rules-list" data-list="rules.items">
+            <template><li><span data-v="label">Company cap</span><b data-v="value">8%</b></li></template>
+            <li><span>Company cap</span><b>8%</b></li>
+          </ul>
+          <p class="apply-note" data-v="rules.note"></p>
+          <button class="btn btn-outline btn-sm" data-action="edit-rules">Edit rules</button>
+
+          <div class="rules-editor" data-rules-editor>
+            <div class="rules-grid">
+              <div class="rule-input"><label for="r-issuer">Company cap %</label><input id="r-issuer" class="input" type="text" autocomplete="off" data-rule="issuerPct" value="8" data-value="rules.draft.issuerPct" /></div>
+              <div class="rule-input"><label for="r-tech">Sector cap %</label><input id="r-tech" class="input" type="text" autocomplete="off" data-rule="techPct" value="35" data-value="rules.draft.techPct" /></div>
+              <div class="rule-input"><label for="r-eqmin">Equity min %</label><input id="r-eqmin" class="input" type="text" autocomplete="off" data-rule="eqMin" value="60" data-value="rules.draft.eqMin" /></div>
+              <div class="rule-input"><label for="r-eqmax">Equity max %</label><input id="r-eqmax" class="input" type="text" autocomplete="off" data-rule="eqMax" value="75" data-value="rules.draft.eqMax" /></div>
+              <div class="rule-input"><label for="r-fimin">Bond min %</label><input id="r-fimin" class="input" type="text" autocomplete="off" data-rule="fiMin" value="20" data-value="rules.draft.fiMin" /></div>
+              <div class="rule-input"><label for="r-fimax">Bond max %</label><input id="r-fimax" class="input" type="text" autocomplete="off" data-rule="fiMax" value="30" data-value="rules.draft.fiMax" /></div>
+            </div>
+            <p class="draft-note">Draft — not applied to the active plan yet.</p>
+            <p class="field-error" role="alert" data-v="rules.error"></p>
+            <div class="rules-actions">
+              <button class="btn btn-primary btn-sm" data-action="rules-apply">Apply</button>
+              <button class="btn btn-outline btn-sm" data-action="rules-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Active view area (right) -->
+    <div class="view-area">
+
+      <!-- ================= VIEW 01 — Claims check ================= -->
+      <section id="view-01" class="view">
+        <!-- Editor: one always-editable post, before and after a check -->
+        <div class="card">
+          <h2 class="view-title">Claims check</h2>
+          <div class="claim-input">
+            <div class="sample-post">
+              <div class="sample-head" data-sample-head><b data-v="claims.sample.handle">@ChipsAndCharts</b><span class="muted" data-v="claims.sample.meta">· 2026-10-15 · fictional post</span></div>
+              <textarea id="claim-text" class="input textarea ck-text" placeholder="Paste an investment post or claim to check…" aria-label="Investment post or claim to check"></textarea>
+            </div>
+            <div class="btn-row claim-actions">
+              <button class="btn btn-outline" data-action="load-sample">Load sample post</button>
+              <button class="btn btn-primary" data-action="find-evidence">Find disclosure evidence</button>
+            </div>
+          </div>
+
+          <p class="field-error" role="alert" data-v="claims.error"></p>
+
+          <div class="empty-state only-ck-none">
+            <div class="empty-ico">🔎</div>
+            <p>No claims check run yet.</p>
+          </div>
+
+          <div class="check-status only-ck-done">
+            <span class="pill done">Claims check complete</span>
+            <button class="help-link" data-action="open-help" data-help="hm-claims">How matching works</button>
+          </div>
+        </div>
+
+        <!-- Results: only for a completed check of the current text -->
+        <div class="only-ck-done">
+
+          <!-- Overall finding (first) -->
+          <div class="card finding-card emph-card">
+            <h3 class="card-title">Overall finding</h3>
+            <p class="answer-text" data-v="claims.answer">The numbers hold: data centers ~92.5% of revenue, GAAP gross margin 75.0%. “Three more years” rests on management expectations and commitments, not a guarantee. “Scrambling” and “pricing power” are interpretations, and the filings show counterpoints (customer guarantees; lower margin guidance). Still a buy? That depends on valuation, which isn’t checked here, and on your portfolio — see ② Portfolio impact.</p>
+
+            <!-- Breakdown by evidence status (next) -->
+            <div class="status-breakdown">
+              <div class="sb-row">
+                <span class="pill direct" data-pill="claims.sb.direct.pill">Direct support</span>
+                <span class="sb-count"><b data-v="claims.sb.direct.count">1</b> <span data-v="claims.sb.direct.unit">statement</span></span>
+              </div>
+              <div class="sb-row">
+                <span class="pill partial" data-pill="claims.sb.partial.pill">Partial support</span>
+                <span class="sb-count"><b data-v="claims.sb.partial.count">3</b> <span data-v="claims.sb.partial.unit">statements</span></span>
+              </div>
+              <div class="sb-row">
+                <span class="pill muted" data-pill="claims.sb.unassessed.pill">Not checked</span>
+                <span class="sb-count"><b data-v="claims.sb.unassessed.count">1</b> <span data-v="claims.sb.unassessed.unit">statement</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Matched statement cards -->
+          <div class="card">
+            <h3 class="card-title">Matched statements</h3>
+            <div class="stmt-list" data-list="claims.statements">
+
+              <template>
+                <article class="stmt">
+                  <div class="stmt-head">
+                    <span class="quote" data-v="quoteText">“Data centers already make up about 90% of its revenue”</span>
+                    <span class="tags"><span class="pill fact" data-pill="naturePill">Fact</span><span class="pill direct" data-pill="verdictPill">Direct support</span></span>
+                  </div>
+                  <p class="finding" data-v="finding">Data centers were ~92.5% of revenue this quarter, supporting “about 90%”.</p>
+                  <p class="not-prove"><b>What it does not prove:</b> <span data-v="gaps">It covers one quarter only, and data center revenue is not all AI revenue.</span></p>
+                  <details class="evidence">
+                    <summary data-v="evSummary">Evidence (2)</summary>
+                    <div data-list="evidence">
+                      <template>
+                        <div class="ev-item">
+                          <div class="ev-src" data-v="src">NVIDIA Q2 FY2027 earnings release · 2026-08-26 · quarter ended 2026-07-26</div>
+                          <div class="ev-loc" data-v="loc">Q2 Fiscal 2027 Summary / Data Center</div>
+                          <p class="ev-par" data-v="par">The release reports quarterly revenue of about $96.2B and data center revenue of about $89.0B.</p>
+                          <a class="src-link" href="#" data-href="url" target="_blank" rel="noopener" data-v="linkText">Official source ↗</a>
+                        </div>
+                      </template>
+                    </div>
+                  </details>
+                </article>
+              </template>
+
+              <article class="stmt">
+                <div class="stmt-head">
+                  <span class="quote">“Data centers already make up about 90% of its revenue”</span>
+                  <span class="tags"><span class="pill fact">Fact</span><span class="pill direct">Direct support</span></span>
+                </div>
+                <p class="finding">Data centers were ~92.5% of revenue this quarter, supporting “about 90%”.</p>
+                <p class="not-prove"><b>What it does not prove:</b> It covers one quarter only, and data center revenue is not all AI revenue.</p>
+                <details class="evidence">
+                  <summary>Evidence (2)</summary>
+                  <div class="ev-item">
+                    <div class="ev-src">NVIDIA Q2 FY2027 earnings release · 2026-08-26 · quarter ended 2026-07-26</div>
+                    <div class="ev-loc">Q2 Fiscal 2027 Summary / Data Center</div>
+                    <p class="ev-par">The release reports quarterly revenue of about $96.2B and data center revenue of about $89.0B.</p>
+                    <a class="src-link" href="https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/" target="_blank" rel="noopener">Official source ↗</a>
+                  </div>
+                </details>
+              </article>
+
+            </div>
+          </div>
+
+          <!-- Unassessed passages -->
+          <div class="card">
+            <h3 class="card-title">Unassessed passages</h3>
+            <ul class="unassessed" data-list="claims.unassessed">
+              <template><li><span class="quote" data-v="quoteText">“Any pullback is a buying opportunity”</span><span class="muted" data-v="why">— Valuation and timing aren’t checked.</span></li></template>
+              <li><span class="quote">“Any pullback is a buying opportunity”</span><span class="muted">— Valuation and timing aren’t checked.</span></li>
+            </ul>
+            <p class="hint">An unmatched statement is not declared false; it simply has no assessed evidence.</p>
+          </div>
+
+          <div class="view-footer">
+            <button class="btn btn-primary" data-goto="v02">Continue to portfolio impact →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 02 — Portfolio impact ================= -->
+      <section id="view-02" class="view">
+        <!-- EMPTY -->
+        <div class="only-empty">
+          <div class="card empty-state">
+            <div class="empty-ico">📊</div>
+            <h2 class="view-title center">No trade to analyse yet</h2>
+            <button class="btn btn-outline" data-action="focus-stock">Go to stock selector</button>
+          </div>
+        </div>
+
+        <!-- POPULATED -->
+        <div class="only-pop impact-stack">
+
+          <!-- 1. Overview (combined) -->
+          <div class="card impact-combined emph-card">
+            <h3 class="card-title">1 · Overview</h3>
+            <div class="pi-head">
+              <span class="pi-amount" data-v="impact.amount">$15,000</span>
+              <span class="pi-join">to buy</span>
+              <span class="pi-shares" data-v="impact.shares">75 shares</span>
+              <span class="pi-join" data-v="impact.sentenceTail">of NVDA · NVIDIA Corp. at $200 per share.</span>
+            </div>
+            <div class="conclusion-banner" data-cls="impact.banner.cls">
+              <span class="pill breach" data-pill="impact.banner.left">Company cap breach</span>
+              <span class="cb-text">
+                <span data-v="impact.banner.text">NVIDIA would reach 9.04% of the portfolio, above the 8% single-company cap.</span>
+                <span class="cb-lines" data-list="impact.banner.lines">
+                  <template><span class="cb-line" data-v="text">NVIDIA exposure: 9.04%, above the 8% company cap.</span></template>
+                  <span class="cb-line">NVIDIA exposure: 9.04%, above the 8% company cap.</span>
+                </span>
+              </span>
+              <span class="pill ok" data-pill="impact.banner.right">Fundable from cash</span>
+            </div>
+
+            <div class="ba-rows" data-list="impact.rows">
+              <template>
+                <div class="ba-row">
+                  <span class="ba-label" data-v="label">NVIDIA exposure</span>
+                  <span class="ba-before" data-v="before">3.04%</span><span class="ba-arrow2">→</span><span class="ba-after" data-cls="afterCls" data-v="after">9.04%</span>
+                  <span class="ba-limit" data-v="limit">cap 8%</span><span class="ba-status"><span class="pill breach" data-pill="pill">Breach</span></span>
+                </div>
+              </template>
+              <div class="ba-row">
+                <span class="ba-label">NVIDIA exposure</span>
+                <span class="ba-before">3.04%</span><span class="ba-arrow2">→</span><span class="ba-after breach-text">9.04%</span>
+                <span class="ba-limit">cap 8%</span><span class="ba-status"><span class="pill breach">Breach</span></span>
+              </div>
+            </div>
+
+            <details class="five-companies">
+              <summary data-v="impact.companiesSummary">All five company checks</summary>
+              <table class="tbl">
+                <thead><tr><th>Company</th><th>After</th><th>Cap</th><th>Status</th></tr></thead>
+                <tbody data-list="impact.companies">
+                  <template><tr><td data-v="name">NVDA · NVIDIA</td><td data-v="after">9.04%</td><td data-v="cap">8%</td><td><span class="pill breach" data-pill="pill">Breach</span></td></tr></template>
+                  <tr><td>NVDA · NVIDIA</td><td>9.04%</td><td>8%</td><td><span class="pill breach">Breach</span></td></tr>
+                </tbody>
+              </table>
+            </details>
+            <p class="hint hm-more"><button class="help-link" data-action="open-help" data-help="hm-rules">Rules, funding and shares</button></p>
+          </div>
+
+          <!-- 2. Business connections review (inline card) -->
+          <div class="card irm-card">
+            <h3 class="card-title">2 · Business connections</h3>
+            <div class="irm-current">
+              <span class="pill muted" data-pill-base="pill" data-pill="irm.statusPill">Not counted yet</span>
+              <span class="irm-counting"><span data-v="irm.countingLead">Currently counting</span> <b data-v="irm.currentShare">0%</b> of your IRM holding toward tech.</span>
+              <span class="muted" data-v="irm.formalSector">Formal sector: Real estate.</span>
+            </div>
+            <p class="apply-note" data-v="irm.note"></p>
+            <p class="irm-disclosure" data-v="irm.disclosure">FY2025 disclosure: Global Data Center is a separate reportable segment — segment revenue $803,429K ÷ consolidated revenue $6,901,737K ≈ 11.64%.</p>
+            <a class="src-link" href="https://www.sec.gov/Archives/edgar/data/1020569/000102056926000024/irm_2025annualreport.pdf" data-href="irm.url" target="_blank" rel="noopener" data-v="irm.linkLabel">Iron Mountain FY2025 annual report (Note 10, PDF p. 121) ↗</a>
+
+            <div class="irm-candidate-label" data-v="irm.candidateLabel">Candidate choice — not applied until you press “Apply this choice”</div>
+            <div class="irm-choices">
+              <label class="choice"><input type="radio" name="irm-basis" data-irm="formal" checked /><span data-v="irm.choice.formal">Count 0% as tech — keep the formal classification</span></label>
+              <label class="choice"><input type="radio" name="irm-basis" data-irm="revenue" /><span data-v="irm.choice.revenue">Count 11.64% as tech — FY2025 revenue proxy</span></label>
+              <label class="choice"><input type="radio" name="irm-basis" data-irm="custom" /><span><span data-v="irm.choice.customLead">Choose my own percentage</span> · <input id="irm-custom" class="input inline-num" type="text" autocomplete="off" value="0" data-value="irm.customInput" aria-label="Custom Iron Mountain percentage" /> % (0–100)</span></label>
+            </div>
+            <p class="field-error" role="alert" data-v="irm.error"></p>
+
+            <table class="tbl irm-preview">
+              <thead><tr><th>Choice</th><th>Tech exposure</th><th>Cap status</th></tr></thead>
+              <tbody data-list="irm.preview">
+                <template data-tpl="rated"><tr><td data-v="label">Count 0% (formal)</td><td data-v="pct">30.85%</td><td><span class="pill ok" data-pill="pill">Within</span></td></tr></template>
+                <template data-tpl="draft"><tr><td data-v="label">My own percentage (draft)</td><td data-v="pct">—</td><td data-v="status">—</td></tr></template>
+                <tr><td>Count 0% (formal)</td><td>30.85%</td><td><span class="pill ok">Within</span></td></tr>
+              </tbody>
+            </table>
+
+            <div class="irm-sensitivity">
+              <b>Inline sensitivity:</b> the technology cap (<span data-v="irm.threshold.cap">35%</span>) would be reached at an IRM inclusion share of about <b data-v="irm.threshold.share">57.6%</b>. <span data-v="irm.threshold.note">Supporting information only — not auto-adopted.</span>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-outline btn-sm" data-action="adopt-basis">Apply this choice</button>
+              <button class="btn btn-ghost btn-sm" data-action="restore-formal">Reset to 0%</button>
+            </div>
+            <p class="hint hm-more"><button class="help-link" data-action="open-help" data-help="hm-connections">Choosing and applying a basis</button></p>
+          </div>
+
+          <!-- 3. Stress test -->
+          <div class="card stress-card-wrap">
+            <h3 class="card-title">3 · Stress test</h3>
+            <div class="stress-grid" data-list="impact.stress">
+              <template>
+                <div class="stress-card">
+                  <span class="stress-title" data-v="title">Equity market falls 10%</span>
+                  <span class="stress-trigger" data-v="trigger">Uses each holding’s equity beta.</span>
+                  <div class="stress-loss">
+                    <span class="stress-before" data-v="before">before −$17,275</span>
+                    <span class="ba-arrow2">→</span>
+                    <span class="stress-after" data-v="after">−$19,975</span>
+                  </div>
+                  <p class="stress-expl" data-v="expl">Adding NVIDIA (beta 1.8) raises the portfolio’s market sensitivity, so the same 10% fall costs more after the trade.</p>
+                </div>
+              </template>
+              <div class="stress-card">
+                <span class="stress-title">Equity market falls 10%</span>
+                <span class="stress-trigger">Uses each holding’s equity beta.</span>
+                <div class="stress-loss">
+                  <span class="stress-before">before −$17,300</span>
+                  <span class="ba-arrow2">→</span>
+                  <span class="stress-after">−$20,000</span>
+                </div>
+                <p class="stress-expl">Adding NVIDIA (beta 1.8) raises the portfolio’s market sensitivity, so the same 10% fall costs more after the trade.</p>
+              </div>
+            </div>
+            <p class="stress-note"><button class="help-link" data-action="open-help" data-help="hm-risk">How each scenario is built</button></p>
+          </div>
+
+          <!-- Save action -->
+          <div class="card save-card">
+            <div class="save-row">
+              <h3 class="card-title">Save</h3>
+              <button class="btn btn-primary only-rec-none" data-action="save-summary">Save decision summary</button>
+              <button class="btn btn-outline only-rec-saved" data-goto="v03">Saved · view in Decision summary →</button>
+            </div>
+            <p class="hint hm-more"><button class="help-link" data-action="open-help" data-help="hm-summaries">What Save freezes, and what Current versus Outdated means</button></p>
+          </div>
+
+          <div class="view-footer">
+            <button class="btn btn-primary" data-goto="v03">Continue to decision summary →</button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= VIEW 03 — Decision summary ================= -->
+      <section id="view-03" class="view">
+        <!-- No saved record -->
+        <div class="only-rec-none">
+          <div class="card empty-state">
+            <div class="empty-ico">🗂️</div>
+            <h2 class="view-title center">No saved summary yet</h2>
+            <p class="hint">A selected stock and a valid, fundable trade are required before a decision summary can be saved.</p>
+            <button class="btn btn-outline" data-goto="v02">← Back to portfolio impact</button>
+          </div>
+        </div>
+
+        <!-- Saved record -->
+        <div class="only-rec-saved sum-wrap">
+
+          <!-- Current-plan strip (small, top) -->
+          <div class="current-strip card">
+            <div class="strip-row">
+              <span class="strip-label">Current plan</span>
+              <span class="strip-plan only-sum-current">Buy NVDA · <b data-v="sum.current.amount">$15,000</b> · <b data-v="sum.current.shares">75 shares</b></span>
+              <span class="strip-plan only-sum-outdated">Buy NVDA · <b data-v="sum.stale.amount">$12,000</b> · <b data-v="sum.stale.shares">60 shares</b></span>
+              <span class="pill ok only-sum-current">Saved record current</span>
+              <span class="pill warn only-sum-outdated">Saved record outdated</span>
+              <span class="strip-actions">
+                <button class="btn btn-primary btn-sm only-sum-outdated" data-action="update-summary">Update decision summary</button>
+                <button class="btn btn-outline btn-sm" data-goto="v02">Back to analysis</button>
+              </span>
+            </div>
+            <p class="outdated-notice only-sum-outdated">
+              <b>Outdated:</b> <span data-v="sum.stale.notice">the current plan ($12,000 · 60 shares) differs from this saved record ($15,000 · 75 shares). The saved content and charts below are unchanged.</span>
+            </p>
+            <p class="hint strip-hint">“Current” describes how fresh this saved record is — not whether the trade passes every check.</p>
+          </div>
+
+          <!-- Saved decision (takes most of the space) -->
+          <div class="saved-decision">
+
+            <!-- Decision header -->
+            <div class="card decision-header">
+              <div class="dh-top">
+                <span class="dh-label">Saved decision</span>
+                <span class="muted" data-v="sum.savedAt">Saved 2026-10-20 14:32</span>
+              </div>
+              <div class="dh-main">
+                <span class="dh-action" data-v="sum.action">Buy NVDA · NVIDIA Corp.</span>
+                <span class="dh-amount" data-v="sum.amount">$15,000</span>
+                <span class="dh-shares" data-v="sum.shares">75 shares @ $200</span>
+              </div>
+              <div class="dh-outcome">
+                <span class="pill breach" data-pill="sum.pill.check">Trade check: company cap breach</span>
+                <span class="pill ok" data-pill="sum.pill.funding">Fundable from cash</span>
+                <span class="pill muted" data-pill="sum.pill.irm">IRM basis: formal (0%)</span>
+              </div>
+              <ul class="dh-breaches" data-list="sum.breaches">
+                <template><li data-v="text">NVIDIA exposure: 9.04%, above the 8% company cap.</li></template>
+                <li>NVIDIA exposure: 9.04%, above the 8% company cap.</li>
+              </ul>
+              <p class="hint" data-v="sum.frozenHint">Frozen at save time. The charts below reflect this saved $15,000 trade, before and after it.</p>
+            </div>
+
+            <!-- Claims check: what supports this trade -->
+            <div class="card claims-check emph-card">
+              <h3 class="card-title">Claims check</h3>
+
+              <!-- CHECKED (saved with a claim check) -->
+              <div class="only-claim-checked">
+                <p class="cc-overall"><span data-v="sum.cc.overall">The numbers hold: data centers ~92.5% of revenue and GAAP gross margin 75.0% are supported by the filings. “Three more years” rests on management expectations and commitments, not a guarantee; “scrambling” and “pricing power” are interpretations, and the same documents carry counterpoints (customer guarantees; lower margin guidance).</span> <b>This check verifies the rationale’s evidence — it does not, by itself, establish a reason to buy.</b></p>
+                <p class="cc-counts muted" data-v="sum.cc.counts">4 matched statements · 1 direct · 3 partial · 1 unassessed · 3 reference docs · 12 passages checked</p>
+
+                <div class="cc-rows" data-list="sum.cc.rows">
+
+                  <template>
+                    <div class="cc-row">
+                      <div class="cc-row-head">
+                        <span class="cc-quote" data-v="quoteText">“Data centers already make up about 90% of its revenue”</span>
+                        <span class="pill direct" data-pill="verdictPill">Direct support</span>
+                      </div>
+                      <p class="cc-finding" data-v="finding">Data centers were ~92.5% of revenue this quarter, supporting “about 90%”.</p>
+                      <p class="cc-notprove"><b>Does not prove:</b> <span data-v="gaps">it covers one quarter only, and data center revenue is not all AI revenue.</span></p>
+                      <div class="cc-links">
+                        <span data-list="links">
+                          <template><a class="src-link" href="#" data-href="url" target="_blank" rel="noopener" data-v="text">Earnings release ↗</a></template>
+                          <a class="src-link" href="https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/" target="_blank" rel="noopener">Earnings release ↗</a>
+                        </span>
+                        <details class="cc-more">
+                          <summary>Detailed evidence</summary>
+                          <div class="cc-ev" data-list="evidence">
+                            <template><p class="cc-ev-item"><b data-v="head">Earnings release · Q2 FY2027 Summary / Data Center:</b> <span data-v="par">quarterly revenue about $96.2B; data center revenue about $89.0B.</span></p></template>
+                            <p class="cc-ev-item"><b>Earnings release · Q2 FY2027 Summary / Data Center:</b> quarterly revenue about $96.2B; data center revenue about $89.0B.</p>
+                          </div>
+                        </details>
+                      </div>
+                    </div>
+                  </template>
+
+                  <div class="cc-row">
+                    <div class="cc-row-head">
+                      <span class="cc-quote">“Data centers already make up about 90% of its revenue”</span>
+                      <span class="pill direct">Direct support</span>
+                    </div>
+                    <p class="cc-finding">Data centers were ~92.5% of revenue this quarter, supporting “about 90%”.</p>
+                    <p class="cc-notprove"><b>Does not prove:</b> it covers one quarter only, and data center revenue is not all AI revenue.</p>
+                    <div class="cc-links">
+                      <a class="src-link" href="https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/" target="_blank" rel="noopener">Earnings release ↗</a>
+                    </div>
+                  </div>
+
+                </div>
+
+                <div class="cc-unassessed" data-cls="sum.cc.unassessedCls">
+                  <div class="cc-row-head">
+                    <span class="cc-quote" data-v="sum.cc.unassessed.quote">“Any pullback is a buying opportunity”</span>
+                    <span class="pill muted">Unassessed</span>
+                  </div>
+                  <p class="hint" data-v="sum.cc.unassessed.note">Valuation and timing were not checked. An unassessed statement is not declared false — it simply has no assessed evidence.</p>
+                </div>
+              </div>
+
+              <!-- UNCHECKED (saved without a claim check) -->
+              <div class="only-claim-unchecked cc-unchecked">
+                <div class="empty-ico">🔎</div>
+                <p><b>Not checked when saved.</b></p>
+                <p class="hint">No claims check was run before this decision was saved, so no statement findings or evidence are part of this record.</p>
+              </div>
+            </div>
+
+            <!-- Visual portfolio impact -->
+            <div class="card impact-visual emph-card">
+              <h3 class="card-title">Portfolio impact</h3>
+
+              <!-- NVIDIA exposure chart -->
+              <div class="chart">
+                <div class="chart-head">
+                  <span class="chart-title" data-v="sum.chart.nvda.title">NVIDIA exposure</span>
+                  <span class="chart-cap" data-v="sum.chart.nvda.cap">cap 8%</span>
+                </div>
+                <div class="chart-row">
+                  <span class="chart-axis">Before</span>
+                  <div class="bar-track">
+                    <div class="bar-fill"><span class="seg etf" data-w="sum.chart.nvda.before.etfW" style="width:25.33%"></span></div>
+                    <span class="cap-line" data-left="sum.chart.nvda.capLeft" style="left:66.67%"></span>
+                  </div>
+                  <span class="chart-val" data-v="sum.chart.nvda.before.val">3.04%</span>
+                </div>
+                <div class="chart-row">
+                  <span class="chart-axis">After</span>
+                  <div class="bar-track">
+                    <div class="bar-fill">
+                      <span class="seg etf" data-w="sum.chart.nvda.before.etfW" style="width:25.33%"></span>
+                      <span class="seg new" data-w="sum.chart.nvda.after.newW" style="width:50%"></span>
+                    </div>
+                    <span class="cap-line" data-left="sum.chart.nvda.capLeft" style="left:66.67%"></span>
+                  </div>
+                  <span class="chart-val breach-text" data-cls="sum.chart.nvda.after.valCls" data-v="sum.chart.nvda.after.val">9.04%</span>
+                </div>
+                <p class="breach-label" data-cls="sum.chart.nvda.labelCls"><b data-v="sum.chart.nvda.breachBold">Exceeds the 8% cap by 1.04 pts.</b> <span data-v="sum.chart.nvda.breachRest">After = $7,600 already held via ETFs + $15,000 new purchase.</span></p>
+                <div class="legend">
+                  <span class="lg"><i class="sw etf"></i><span data-v="sum.chart.nvda.lg.etf">Held via ETFs · $7,600</span></span>
+                  <span class="lg"><i class="sw new"></i><span data-v="sum.chart.nvda.lg.new">New purchase · $15,000</span></span>
+                  <span class="lg"><i class="sw capline"></i><span data-v="sum.chart.nvda.lg.cap">8% cap</span></span>
+                </div>
+              </div>
+
+              <!-- Technology exposure chart -->
+              <div class="chart">
+                <div class="chart-head">
+                  <span class="chart-title" data-v="sum.chart.tech.title">Technology exposure</span>
+                  <span class="chart-cap" data-v="sum.chart.tech.cap">cap 35%</span>
+                </div>
+                <div class="chart-row">
+                  <span class="chart-axis">Before</span>
+                  <div class="bar-track">
+                    <div class="bar-fill">
+                      <span class="seg etf" data-w="sum.chart.tech.before.etfW" style="width:62.13%"></span>
+                      <span class="seg irm" data-cls="sum.chart.tech.irmCls" data-w="sum.chart.tech.irmW" style="width:2.1%"></span>
+                    </div>
+                    <span class="cap-line" data-left="sum.chart.tech.capLeft" style="left:87.5%"></span>
+                  </div>
+                  <span class="chart-val" data-v="sum.chart.tech.before.val">25.69%</span>
+                </div>
+                <div class="chart-row">
+                  <span class="chart-axis">After</span>
+                  <div class="bar-track">
+                    <div class="bar-fill">
+                      <span class="seg etf" data-w="sum.chart.tech.before.etfW" style="width:62.13%"></span>
+                      <span class="seg irm" data-cls="sum.chart.tech.irmCls" data-w="sum.chart.tech.irmW" style="width:2.1%"></span>
+                      <span class="seg new" data-w="sum.chart.tech.after.newW" style="width:15%"></span>
+                    </div>
+                    <span class="cap-line" data-left="sum.chart.tech.capLeft" style="left:87.5%"></span>
+                  </div>
+                  <span class="chart-val" data-v="sum.chart.tech.after.val">31.69%</span>
+                </div>
+                <p class="ok-label" data-cls="sum.chart.tech.labelCls" data-v="sum.chart.tech.ok">Within the 35% cap. Includes 11.64% of Iron Mountain (FY2025 revenue share).</p>
+                <div class="legend">
+                  <span class="lg"><i class="sw etf"></i>Formal IT holdings</span>
+                  <span class="lg"><i class="sw irm" data-cls="sum.chart.tech.lg.irmCls"></i><span data-v="sum.chart.tech.lg.irm">Iron Mountain counted · 11.64% of holding · $2,095</span></span>
+                  <span class="lg"><i class="sw new"></i>Added by this trade</span>
+                  <span class="lg"><i class="sw capline"></i><span data-v="sum.chart.tech.lg.cap">35% cap</span></span>
+                </div>
+              </div>
+
+              <!-- Cash & equity before/after -->
+              <div class="ba-stats">
+                <div class="ba-stat">
+                  <span class="ba-label">Cash</span>
+                  <span class="ba-before" data-v="sum.ba.cash.before">$23,000</span>
+                  <span class="ba-arrow">→</span>
+                  <span class="ba-after" data-v="sum.ba.cash.after">$8,000</span>
+                </div>
+                <div class="ba-stat">
+                  <span class="ba-label">Equity allocation</span>
+                  <span class="ba-before" data-v="sum.ba.equity.before">67.6%</span>
+                  <span class="ba-arrow">→</span>
+                  <span class="ba-after" data-v="sum.ba.equity.after">73.6%</span>
+                </div>
+              </div>
+              <p class="hint">“Before / after” = the portfolio before and after the saved trade. This is separate from “saved vs current plan” above.</p>
+            </div>
+
+            <!-- Supporting record -->
+            <div class="card supporting">
+              <h3 class="card-title">Supporting record</h3>
+              <div class="sup-group">
+                <h4>Applied rules</h4>
+                <div class="sup-rows">
+                  <div class="sup-row"><span>Company cap</span><b data-v="sum.sup.rules.issuer">8%</b></div>
+                  <div class="sup-row"><span>Sector cap</span><b data-v="sum.sup.rules.tech">35%</b></div>
+                  <div class="sup-row"><span>Equity target</span><b data-v="sum.sup.rules.equity">60–75%</b></div>
+                  <div class="sup-row"><span>Bond target</span><b data-v="sum.sup.rules.bonds">20–30%</b></div>
+                </div>
+              </div>
+              <div class="sup-group">
+                <h4>Iron Mountain basis</h4>
+                <div class="sup-rows">
+                  <div class="sup-row"><span>Adopted</span><b data-v="sum.sup.irm.adopted">Formal classification · 0%</b></div>
+                  <div class="sup-row"><span>Not adopted</span><b data-v="sum.sup.irm.notAdopted">Revenue proxy ~11.64%</b></div>
+                </div>
+              </div>
+              <div class="sup-group">
+                <h4>Claims check findings</h4>
+                <div class="sup-rows">
+                  <div class="sup-row"><span>Matched statements</span><b data-v="sum.sup.claims.matched">4 · 1 direct, 3 partial</b></div>
+                  <div class="sup-row"><span>Unassessed</span><b data-v="sum.sup.claims.unassessed">1 passage</b></div>
+                </div>
+              </div>
+              <div class="sup-group">
+                <h4>Sources &amp; limitations</h4>
+                <div class="sup-rows">
+                  <div class="sup-row"><span>Disclosures</span><b data-v="sum.sup.sources.docs">PR · 10-Q · CFO Commentary · IRM FY2025</b></div>
+                  <div class="sup-row"><span>Method</span><b data-v="sum.sup.sources.method">Preset matching, not live research</b></div>
+                </div>
+              </div>
+              <p class="hint">The saved record is viewed on this page; report download and printing are excluded. <button class="help-link" data-action="open-help" data-help="hm-sources">Consolidated sources</button></p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ===== Compact portfolio strip (Path 2 only) ===== -->
+  <div class="compact-strip only-pop">
+    <div class="wrap strip-inner">
+      <span class="strip-item"><b data-v="strip.amount">$15,000</b> amount</span>
+      <span class="strip-item"><b data-v="strip.shares">75</b> shares</span>
+      <span class="strip-item">NVDA <b data-v="strip.nvda.pct">9.04%</b> <span class="pill breach xs" data-pill-base="pill xs" data-pill="strip.nvda.pill">Breach</span></span>
+      <span class="strip-item">Tech <b data-v="strip.tech.pct">30.85%</b> <span class="pill ok xs" data-pill-base="pill xs" data-pill="strip.tech.pill">OK</span></span>
+      <span class="strip-item">Cash left <b data-v="strip.cash">$8,000</b></span>
+    </div>
+  </div>
+
+  <!-- ===== Shared footer ===== -->
+  <footer class="app-footer">
+    <div class="wrap">
+      <p>Demo data · Read-only — no credentials collected, nothing is sent anywhere ·
+        Evidence is preset matching, not a live search (checked <span data-v="footer.checkedAt">2026-10-18</span>) ·
+        Not investment advice ·
+        <button class="help-link" data-action="open-help" data-help="hm-scope">Help and methods</button></p>
+    </div>
+  </footer>
+
+  <!-- ===== Right-edge tabs: the two ways into the drawer while it is closed ===== -->
+  <div class="edge-tabs">
+    <button class="edge-tab" type="button" data-action="open-guide" data-gd-tab="activity" aria-expanded="false" aria-controls="guide-drawer">
+      <i class="edge-arrow" aria-hidden="true">‹</i>
+      <span class="act-count" id="act-count" hidden>0</span>
+      <span class="edge-label">Agent activity</span>
+    </button>
+    <button class="edge-tab secondary" type="button" data-action="open-guide" data-gd-tab="help" aria-expanded="false" aria-controls="guide-drawer">
+      <i class="edge-arrow" aria-hidden="true">‹</i>
+      <span class="edge-label">Help</span>
+    </button>
+  </div>
+
+  <!-- ===== Guide drawer · Agent activity ===== -->
+  <div class="guide-scrim" data-action="toggle-guide"></div>
+  <aside id="guide-drawer" class="guide-drawer" aria-label="Guide" aria-hidden="true">
+    <div class="gd-head">
+      <div class="gd-tabs" role="tablist" aria-label="Guide sections">
+        <button class="gd-tab on" role="tab" aria-selected="true" data-action="gd-tab" data-gd-tab="activity" aria-controls="gd-activity">Agent activity</button>
+        <button class="gd-tab" role="tab" aria-selected="false" data-action="gd-tab" data-gd-tab="help" aria-controls="gd-help">Help and methods</button>
+      </div>
+      <button class="gd-close" data-action="toggle-guide" aria-label="Close guide">✕</button>
+    </div>
+    <div class="gd-body">
+
+      <!-- Panel 1 · Agent activity (rendered by renderActivity) -->
+      <div class="gd-panel only-gd-activity" id="gd-activity" role="tabpanel" aria-label="Agent activity">
+      <div class="act-legend">
+        <span class="role human">Human</span><span class="role data">Data</span><span class="role code">Code</span><span class="role llm">LLM</span>
+        <span class="act-legend-note">LLM steps are scripted in this demo</span>
+      </div>
+      <details class="act-who">
+        <summary>Who does what</summary>
+        <div class="act-who-body">
+          <div><span class="role human">Human</span><span>your explicit choices — amounts, checks, applied rules, adopted basis, saved summary</span></div>
+          <div><span class="role data">Data</span><span>the supplied account data and pinned disclosures actually used — nothing is fetched live</span></div>
+          <div><span class="role code">Code</span><span>validation, local claim matching, evidence counts and every calculation</span></div>
+          <div><span class="role llm">LLM</span><span>scripted demo responses (the preset overall answer and the written findings) — no live model and no search</span></div>
+        </div>
+      </details>
+      <p class="act-empty" data-cls="act.emptyCls">No activity yet. As you work through the demo, each step is recorded here with the role that handled it and the result it produced.</p>
+      <div class="act-list" data-cls="act.listCls" data-list="act.groups">
+        <template>
+          <details class="act-group">
+            <summary class="act-head">
+              <span class="act-head-main">
+                <span class="act-title" data-v="title">Account validation</span>
+                <i class="act-scripted" data-cls="scriptedCls">Scripted sequence</i>
+                <span class="act-time" data-v="time">14:32:05</span>
+              </span>
+              <span class="act-head-pills">
+                <span class="pill muted" data-pill="statusPill">Completed</span>
+                <span class="pill ok" data-pill="resultPill">Reconciled</span>
+              </span>
+            </summary>
+            <div class="act-body">
+              <p class="act-hist" data-cls="histCls" data-v="hist">Superseded</p>
+              <ol class="act-steps" data-list="steps">
+                <template>
+                  <li class="act-step">
+                    <span class="role code" data-cls="roleCls" data-v="role">Code</span>
+                    <span class="act-step-text">
+                      <span class="act-step-line"><span data-v="text">Reconciled the holdings</span><i class="act-st done" data-cls="statusCls" data-v="status">Done</i></span>
+                      <b data-v="result">10 holdings · $250,000</b>
+                      <span class="act-step-links" data-cls="linksCls" data-list="links">
+                        <template><a class="src-link" href="#" data-href="url" data-v="text" target="_blank" rel="noopener">NVIDIA Q2 FY2027 earnings release ↗</a></template>
+                        <a class="src-link" href="https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/" target="_blank" rel="noopener">NVIDIA Q2 FY2027 earnings release ↗</a>
+                      </span>
+                    </span>
+                  </li>
+                </template>
+                <li class="act-step">
+                  <span class="role code">Code</span>
+                  <span class="act-step-text">
+                    <span class="act-step-line"><span>Reconciled the holdings</span><i class="act-st done">Done</i></span>
+                    <b>10 holdings · $250,000</b>
+                  </span>
+                </li>
+              </ol>
+            </div>
+          </details>
+        </template>
+        <details class="act-group" open>
+          <summary class="act-head">
+            <span class="act-head-main">
+              <span class="act-title">Account validation</span>
+              <span class="act-time">14:32:05</span>
+            </span>
+            <span class="act-head-pills">
+              <span class="pill muted">Completed</span>
+              <span class="pill ok">Reconciled</span>
+            </span>
+          </summary>
+          <div class="act-body">
+            <ol class="act-steps">
+              <li class="act-step">
+                <span class="role human">Human</span>
+                <span class="act-step-text">
+                  <span class="act-step-line"><span>Connected the account</span><i class="act-st done">Done</i></span>
+                  <b>Mirae Asset ••••4821</b>
+                </span>
+              </li>
+            </ol>
+          </div>
+        </details>
+      </div>
+      </div>
+
+      <!-- Panel 2 · Help and methods: the consolidated small print. Sources are
+           bound from case.json by renderHelp(); the rest is stable method text. -->
+      <div class="gd-panel only-gd-help" id="gd-help" role="tabpanel" aria-label="Help and methods">
+        <nav class="hm-nav" aria-label="Help topics">
+          <button data-action="open-help" data-help="hm-scope">Demo scope</button>
+          <button data-action="open-help" data-help="hm-claims">Claims and evidence</button>
+          <button data-action="open-help" data-help="hm-holdings">Holdings and coverage</button>
+          <button data-action="open-help" data-help="hm-connections">Business connections</button>
+          <button data-action="open-help" data-help="hm-rules">Rules and funding</button>
+          <button data-action="open-help" data-help="hm-risk">Risk and scenarios</button>
+          <button data-action="open-help" data-help="hm-summaries">Decision summaries</button>
+          <button data-action="open-help" data-help="hm-sources">Sources</button>
+          <button data-action="open-help" data-help="hm-roles">Roles of Agent</button>
+        </nav>
+
+        <section class="hm-topic" id="hm-scope">
+          <h3>Demo scope</h3>
+          <p>Pre-Trade Lens reads holdings you already own and checks <b>one</b> proposed purchase against your own limits before you place it. It does not trade, it never sells anything, and nothing leaves this page: every figure is produced inside it.</p>
+          <h4>What is invented, supplied, predefined and calculated</h4>
+          <ul class="hm-list">
+            <li><b>Simulated for the demo</b> — the brokerage account, its holdings and prices, the proposed purchase and the sample social post.</li>
+            <li><b>Supplied and pinned</b> — four official disclosure documents, each holding’s beta and bond duration, and Iron Mountain’s FY2025 segment figures. Fixed reference content: clicking anything here fetches nothing.</li>
+            <li><b>Predefined text</b> — the statement findings and the overall answer for the sample post are scripted demo responses. No live model, no search.</li>
+            <li><b>Calculated in this page</b> — allocation, single-company and sector exposure, ETF look-through, funding, every cap and target check, the three stress estimates and the saved record.</li>
+          </ul>
+          <h4>Not part of this demo</h4>
+          <ul class="hm-list">
+            <li>Live prices, live research or any external request.</li>
+            <li>Order placement, selling, margin or borrowing — funding is cash only.</li>
+            <li>Tickers other than NVDA. The selector also names AMD, AVGO, TSM, AMZN and GOOGL to show the intended coverage; they are disabled because no price, holding or check exists for them.</li>
+            <li>Report download and printing — a saved decision summary is viewed on this page.</li>
+            <li>History beyond this session: the Agent activity list lives in memory and is cleared by Reset or by closing the page.</li>
+          </ul>
+          <p class="hm-foot">The trading decision remains with the user. Nothing here is investment advice.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-claims">
+          <h3>Claims and evidence</h3>
+          <p>The check splits a post into separate statements and matches each one against the pinned disclosures. Every statement receives one grade:</p>
+          <ul class="hm-list">
+            <li><b>Direct support</b> — the disclosed figure matches a filing.</li>
+            <li><b>Partial support</b> — the facts hold, but the wording goes beyond what the filings show.</li>
+            <li><b>Unassessed</b> — not checked. Valuation, timing and predictions are out of scope.</li>
+          </ul>
+          <h4>How matching works</h4>
+          <ul class="hm-list">
+            <li>Matching is preset and runs locally against twelve pinned passages from three NVIDIA documents. No search engine, no API call, no live model.</li>
+            <li>The checked date is fixed in the data, so it does not move when you re-run.</li>
+            <li>You can paste your own text. It is matched against those same passages, and anything that finds no match is reported as <b>Not checked</b> — the sample post’s findings are never applied to text they did not match.</li>
+            <li>Unassessed is not a verdict of false. It means no assessed evidence exists either way.</li>
+          </ul>
+          <h4>Reading a finding</h4>
+          <p>Each finding carries a <b>What it does not prove</b> line, because a matched number can still be narrow — one quarter only, or data-center revenue that is not all AI revenue. The overall answer is scripted demo text about the evidence, the gaps and the business connections. It does not value the stock and does not by itself establish a reason to buy.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-holdings">
+          <h3>Holdings and coverage</h3>
+          <h4>The import check</h4>
+          <p>Connecting the account runs nine real reconciliations against the supplied file: identity, holdings read, quantity × price, holdings total, cash, sector weights, ETF look-through, risk inputs and your limits. Each result is shown as it is produced. If any step disagrees with the file, the import stops, quotes the disagreement exactly and loads nothing — no portfolio, no check, no summary.</p>
+          <h4>ETF look-through</h4>
+          <p>Funds are opened into the slices belonging to tracked companies, using the supplied weights. Look-through only re-attributes value you already own; it never adds to the account total. Whatever is not attributed stays in “Other equity (residual)”, shown in neutral grey.</p>
+          <h4>Coverage boundary</h4>
+          <ul class="hm-list">
+            <li>Single-company exposure covers five tracked companies — NVDA, AAPL, MSFT, JPM and IRM — counting direct holdings plus fund look-through.</li>
+            <li>Untracked names inside your ETFs are not counted, so concentration in companies outside that list is not shown.</li>
+            <li>Sector weights are a share of the <b>whole</b> portfolio, not of equity alone.</li>
+          </ul>
+          <h4>The business-adjusted sector view</h4>
+          <ul class="hm-list">
+            <li>Iron Mountain stays classified as <b>real estate</b>. A tech-related portion you adopt is counted in Business connections and in the sector cap check — it never re-labels the sector.</li>
+            <li>Only the technology-related row carries a cap marker, because the sector cap applies to that exposure alone. Both the marker and its label are generated from the applied cap; an unapplied draft moves neither.</li>
+            <li>Bonds and cash sit below the divider because they are not equity sectors, and every row shares one numeric axis.</li>
+            <li>Allocation targets are secondary: a target-range deviation is always reported separately from a cap breach.</li>
+          </ul>
+        </section>
+
+        <section class="hm-topic" id="hm-connections">
+          <h3>Business connections</h3>
+          <p>Technology-related exposure is one total fed by three independent contributions. The sources are not chained and no sector or theme node sits between them, so each explanation stays inside its own source.</p>
+          <ul class="hm-list">
+            <li><b>Existing tech holdings</b> — ownership. Formal information technology you already hold, directly and through ETF look-through.</li>
+            <li><b>This purchase</b> — ownership. Only the new amount: the NVIDIA already inside your ETFs stays in the first source, so nothing is counted twice.</li>
+            <li><b>Iron Mountain</b> — a shared business activity rather than ownership of technology. Its line stays dashed and its amount stays out of the total until you adopt a basis.</li>
+          </ul>
+          <h4>Candidate versus adopted</h4>
+          <p>Choosing an option is browsing: nothing changes until you press <b>Apply this choice</b>. The percentage actually in force is always shown beside the status pill, and applying confirms itself inline. Three bases are offered — keep the formal classification (0%), use the FY2025 revenue proxy, or enter your own percentage. The inline sensitivity figure, the share at which the sector cap would be reached, is supporting information only and is never auto-adopted.</p>
+          <h4>What the revenue share is not</h4>
+          <p>Iron Mountain’s data-center share is a <b>revenue</b> proportion taken from its FY2025 segment table. It is not an asset share and not a share-price sensitivity: it is never used as a risk factor in the stress test, and it does not imply that IRM’s share price moves with NVIDIA’s.</p>
+          <h4>Coverage</h4>
+          <p>Only the Iron Mountain share was assessed. Data-center activity at other non-technology companies in your portfolio was not checked, so this is not your portfolio’s full AI exposure.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-rules">
+          <h3>Rules and funding</h3>
+          <h4>Your limits</h4>
+          <ul class="hm-list">
+            <li><b>Company cap</b> — the most one tracked company may be worth as a share of the whole portfolio, counting direct holdings and ETF look-through.</li>
+            <li><b>Sector cap</b> — the most technology-related exposure may reach, on the business-adjusted basis you adopted.</li>
+            <li><b>Allocation targets</b> — equity and bond ranges. Cash has no target.</li>
+          </ul>
+          <h4>Drafts and applies</h4>
+          <p>The editor holds a draft. A draft never changes an active result, an open preview or a saved record; only <b>Apply</b> does, and applying confirms itself inline. An invalid draft — non-numeric, negative, above 100%, or a minimum above its maximum — is rejected with the reason and nothing is applied. Applying values already in force does not mark a saved record outdated.</p>
+          <h4>Funding is cash only</h4>
+          <ul class="hm-list">
+            <li>The purchase is funded from available cash. No holding is sold, and no margin, borrowing or future income is assumed.</li>
+            <li>The amount field and the slider are both capped at available cash. An amount above it is an input error, not a warning.</li>
+            <li>Funding is reported separately from the cap checks, so “fundable from cash” never implies “within your limits”.</li>
+          </ul>
+          <h4>Shares</h4>
+          <p>Shares are estimated from the supplied reference price and the whole amount is assumed spent, so the result can be fractional. It is an estimate for the check, not an order.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-risk">
+          <h3>Risk and scenarios</h3>
+          <h4>Market sensitivity (beta)</h4>
+          <ul class="hm-list">
+            <li>Beta estimates how much a portfolio tends to move with the overall equity market: below 1.0 usually less than the market, 1.0 in line with it, above 1.0 usually more.</li>
+            <li>Here it is a value-weighted average of the <b>supplied</b> per-holding betas across your equity holdings only. Bonds and cash are excluded because no beta is supplied for them; counting them at zero instead gives a lower whole-portfolio figure — the same holdings, a wider denominator.</li>
+            <li>Beta is not a forecast, not a probability and not a stress scenario. Weights are rounded to one decimal.</li>
+          </ul>
+          <h4>The three stress estimates</h4>
+          <ul class="hm-list">
+            <li><b>Equity market falls 10%</b> — uses each holding’s equity beta.</li>
+            <li><b>Interest rates rise 1 point</b> — uses bond duration. The trade spends cash rather than bonds, so this estimate barely moves.</li>
+            <li><b>Tech-sector holdings fall 20%</b> — uses formal information-technology holdings.</li>
+          </ul>
+          <p>Each estimate is independent and illustrative, shown before → after this trade, and they are <b>never added together</b> because they describe different events. Iron Mountain’s revenue share is not used as a price-risk factor in any of them. None of these figures is a prediction of loss.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-summaries">
+          <h3>Decision summaries</h3>
+          <h4>What Save freezes</h4>
+          <p>One press copies the current plan, the applied rules, the adopted business-connection basis, the claims findings and their evidence, every check result, the charts and the timestamp into a record that stops following the live inputs. Later edits to the plan, the rules or the basis leave it untouched until you press <b>Update</b>.</p>
+          <h4>Current versus Outdated</h4>
+          <p>That status is about <b>freshness only</b> — whether the saved inputs still match the live plan. It says nothing about whether the trade passes your limits: a record can be Current and still show a cap breach, and the breach reasons are listed inside the record.</p>
+          <h4>What can be saved</h4>
+          <ul class="hm-list">
+            <li>A plan with a cap breach, a target deviation or an unchecked claim can be saved, with that real status recorded.</li>
+            <li>An invalid or unfundable plan cannot be saved at all.</li>
+            <li>Saving without a claims check records “Not checked when saved” rather than borrowing findings from another text.</li>
+          </ul>
+          <h4>Two different before-and-after comparisons</h4>
+          <p>Inside the record, “before / after” is the portfolio around the <b>saved</b> trade. In the strip above it, “saved versus current plan” is a freshness comparison. They are not the same thing.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-sources">
+          <h3>Sources</h3>
+          <p>Four pinned documents, supplied with the demo. Statement-level links stay beside each finding; this is the same set in one place. A link opens the publisher’s own page — the demo itself fetches nothing.</p>
+          <ul class="hm-src" data-list="help.sources">
+            <template>
+              <li>
+                <a class="src-link" href="#" data-href="url" target="_blank" rel="noopener" data-v="name">NVIDIA Q2 FY2027 earnings release ↗</a>
+                <span data-v="detail">2026-08-26 · quarter ended 2026-07-26 · web page · GAAP / Outlook</span>
+              </li>
+            </template>
+            <li>
+              <a class="src-link" href="https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/" target="_blank" rel="noopener">NVIDIA Q2 FY2027 earnings release ↗</a>
+              <span>2026-08-26 · quarter ended 2026-07-26 · web page · GAAP / Outlook</span>
+            </li>
+          </ul>
+          <p class="hm-foot">Evidence matching ran against <b data-v="help.passages">12</b> pinned passages on <b data-v="help.checkedAt">2026-10-18</b> · <span data-v="help.mode">Preset evidence matching · not a live search</span>.</p>
+        </section>
+
+        <section class="hm-topic" id="hm-roles">
+          <h3>Roles of Agent</h3>
+          <p class="gd-lede">What happened, who handled each step and what came out of it — newest first. Recorded in memory for this session only.</p>
+          <p>Four role badges appear on the steps: <b>Human</b>, <b>Data</b>, <b>Code</b> and <b>LLM</b>. The compact legend sits at the top of the Agent activity panel, and the full description of each role is behind its <b>Who does what</b> expander — the definitions live there rather than being repeated here.</p>
+          <h4>Reading the activity list</h4>
+          <ul class="hm-list">
+            <li>A role badge belongs to a single step, never to a whole group, so one group can mix Human, Data, Code and LLM steps.</li>
+            <li>Each row carries its own small status label — Queued, Running, Done, Failed, Cancelled, or <b>Scripted</b> for the preset demo responses — so a sequence can be followed while it unfolds.</li>
+            <li>The preset claims check is staged as a clearly labelled scripted sequence. The matching itself runs synchronously and its results appear immediately; only the narration is paced, and nothing is retrieved or generated live.</li>
+            <li>Only steps that actually happened are recorded. Where no preset explanation was used, there is no LLM step.</li>
+            <li>The group’s status pill — Running, Completed, Failed, Cancelled — describes <b>processing</b>; the result pill beside it describes what the work found. A check that completed and then found a breach says both.</li>
+            <li>Disclosure links sit beside the step that used them, not at the end of the group.</li>
+            <li>Consecutive amount edits merge into one group showing the latest result, and earlier groups keep the results they produced, with a short historical label once they are superseded.</li>
+            <li>Cancelled work never completes later. Reset cancels anything in flight and clears the session; a check run afterwards is a new event.</li>
+            <li>Nothing is written to storage or sent anywhere — the list lives in memory for this page session only.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <script src="js/calc.js"></script>
+  <script src="js/case-data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/i18n-zh.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

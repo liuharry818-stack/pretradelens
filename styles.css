@@ -1,0 +1,942 @@
+/* Pre-Trade Lens — layout skeleton styles
+   1440px reference, desktop/laptop. Presentation only. */
+
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#141a26; --muted:#64748b;
+  --line:#e4e8f0; --line-soft:#eef1f6; --accent:#2f5bea; --accent-ink:#1e3fa8;
+  --ok:#12855a; --ok-bg:#e5f6ee; --warn:#a86a12; --warn-bg:#fdf1de;
+  --breach:#c0334d; --breach-bg:#fce9ed; --info:#2f5bea; --info-bg:#e9eefc;
+  --radius:12px; --shadow:0 1px 2px rgba(20,26,38,.06),0 8px 24px rgba(20,26,38,.05);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink); background:var(--bg);
+}
+.wrap{max-width:1440px;margin:0 auto;padding:0 28px}
+.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+b{font-weight:650}
+.hidden{display:none}
+
+/* ===== Header ===== */
+.app-header{background:var(--card);border-bottom:1px solid var(--line)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{color:var(--accent);font-size:20px}
+.brand-name{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.demo-label{background:var(--info-bg);color:var(--accent-ink);font-size:11px;
+  font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.04em}
+
+/* case.json load failure (replaces the removed development preview note) */
+.load-error{background:var(--breach-bg);border-bottom:1px solid #ecc6cf;color:var(--breach);
+  font-size:13.5px;padding:10px 0}
+.load-error[hidden]{display:none}
+
+/* ===== Inline validation messages ===== */
+.field-error{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--breach);
+  background:var(--breach-bg);border-radius:8px;padding:8px 12px}
+.field-error:empty{display:none;margin:0;padding:0}
+/* lightweight inline confirmation for a successful apply — never a toast */
+.apply-note{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--ok)}
+.apply-note:empty{display:none;margin:0}
+
+/* ===== Buttons ===== */
+.btn{border-radius:9px;border:1px solid transparent;padding:9px 16px;font-size:14px;
+  font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{padding:7px 13px;font-size:13px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-ink)}
+.btn-outline{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn-outline:hover{border-color:#c3ccdd;background:#fafbfe}
+.btn-ghost{background:transparent;color:var(--muted)}
+.btn-ghost:hover{color:var(--ink);background:var(--line-soft)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.linkish{background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;padding:0}
+
+/* ===== Next-action cue =====
+   One soft, slow ring around the single control that continues the journey from
+   wherever the user actually is. It is navigation guidance only: it is never shown
+   while the import or a claims check runs (so a pulse can never read as the machine
+   working or as a recommendation), and it is dropped the moment the step is done, the
+   control is hidden, disabled or folded away. Reduced motion keeps a static ring. */
+@keyframes cue-ring{
+  0%{box-shadow:0 0 0 0 rgba(47,91,234,.34)}
+  55%{box-shadow:0 0 0 9px rgba(47,91,234,0)}
+  100%{box-shadow:0 0 0 0 rgba(47,91,234,0)}
+}
+.cue-next{animation:cue-ring 2.8s cubic-bezier(.25,.6,.3,1) infinite}
+@media (prefers-reduced-motion:reduce){
+  .cue-next{animation:none;box-shadow:0 0 0 3px rgba(47,91,234,.3)}
+}
+
+/* A beat's brief emphasis on a heading or a line the user should read. It only tints
+   a background, so it can never move surrounding text, and it fades out by itself at
+   exactly the moment the class is lifted (SPOT_MS in js/ui.js). Reduced motion holds
+   the tint still instead of fading it in. */
+@keyframes spot-in{
+  0%{background-color:rgba(47,91,234,0)}
+  18%{background-color:rgba(47,91,234,.13)}
+  72%{background-color:rgba(47,91,234,.13)}
+  100%{background-color:rgba(47,91,234,0)}
+}
+.spotlight{animation:spot-in 2.6s ease forwards;border-radius:8px}
+@media (prefers-reduced-motion:reduce){
+  .spotlight{animation:none;background-color:rgba(47,91,234,.13);border-radius:8px}
+}
+
+/* ===== Portfolio overview ===== */
+.portfolio-overview{background:var(--card);border-bottom:1px solid var(--line);padding:18px 0}
+.pf-summary{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.pf-total{display:flex;flex-direction:column}
+.pf-total-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.pf-total-value{font-size:28px;font-weight:750;letter-spacing:-.02em}
+.pf-alloc{display:flex;gap:10px;flex-wrap:wrap}
+.alloc-chip{background:var(--line-soft);border:1px solid var(--line);border-radius:10px;
+  padding:8px 14px;display:flex;flex-direction:column;min-width:104px}
+.alloc-chip span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.alloc-chip b{font-size:15px}
+.alloc-chip i{font-size:12px;color:var(--muted);font-style:normal}
+.pf-controls{margin-left:auto;display:flex;align-items:center;gap:12px}
+.ba-toggle{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ba-toggle button{background:#fff;border:none;padding:8px 16px;font-size:13px;font-weight:600;
+  color:var(--muted);cursor:pointer}
+.ba-toggle button.on{background:var(--ink);color:#fff}
+
+.pf-details{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:16px}
+.pf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pf-tab{background:var(--line-soft);border:1px solid transparent;border-radius:8px;
+  padding:7px 14px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.pf-tab.on{background:var(--info-bg);color:var(--accent-ink);border-color:#cdd8f7}
+.pf-panel{display:none}
+.pf-panel.on{display:block}
+
+/* ===== Portfolio details — visualizations ===== */
+.pv-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.pv-title{font-size:14px;font-weight:700}
+.pf-panel .legend{margin:0 0 12px}
+
+/* Shared chart colours (equity / bonds / cash / ownership) */
+.sw.equity,.dot.equity,.stack100 .s.equity{background:#2f5bea}
+.sw.bonds,.dot.bonds,.stack100 .s.bonds,.sec-fill.bonds{background:#6b46c1}
+.sw.cash,.dot.cash,.stack100 .s.cash,.sec-fill.cash{background:#94a3b8}
+.sw.direct,.cseg.direct{background:#1e3fa8}
+.sw.etf,.cseg.etf{background:#9db9f2}
+.sw.purchase,.cseg.new{background:#12855a}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px}
+
+/* Overview — two aligned 100% stacked bars */
+.ab-block{margin-bottom:14px}
+.ab-label{display:flex;align-items:baseline;gap:10px;font-size:13px;font-weight:700;margin-bottom:5px}
+.ab-sub{font-size:12px;font-weight:500}
+.stack100{display:flex;height:30px;background:var(--line-soft);border:1px solid var(--line);
+  border-radius:7px;overflow:hidden}
+.stack100 .s{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;
+  font-weight:700;white-space:nowrap;overflow:hidden;border-right:1px solid rgba(255,255,255,.6)}
+.stack100 .s:last-child{border-right:none}
+.ab-values{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.ab-values span{display:flex;align-items:center;gap:6px}
+.ab-deltas{display:flex;gap:8px;flex-wrap:wrap}
+.delta{font-size:12.5px;font-weight:650;border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:#fff}
+.delta.up{color:var(--accent-ink);background:var(--info-bg);border-color:#cdd8f7}
+.delta.down{color:var(--warn);background:var(--warn-bg);border-color:#f0dcb4}
+.delta.flat,.delta.total{color:var(--muted);background:var(--line-soft)}
+
+/* Companies — stacked horizontal bars on one scale with a cap marker */
+.cmp-rows{display:flex;flex-direction:column;gap:7px}
+.cmp-row{display:grid;grid-template-columns:190px 1fr 128px 88px;align-items:center;gap:10px}
+.cmp-name{font-size:13.5px;font-weight:600}
+.cmp-track{position:relative;height:22px;background:var(--line-soft);border:1px solid var(--line);border-radius:6px}
+.cmp-fill{position:absolute;left:0;top:0;bottom:0;width:100%;display:flex;border-radius:5px;overflow:hidden}
+.cseg{display:block;height:100%}
+.cmp-val{font-size:13px;font-weight:700;text-align:right}
+.cmp-val.breach-text{color:var(--breach)}
+.cmp-status{text-align:right}
+.cmp-track.axis,.sec-track.axis{background:none;border:none;height:15px}
+.cmp-row.axis-row,.sec-row.axis-row{margin-top:2px}
+.axis i{position:absolute;top:0;transform:translateX(-50%);font-size:11px;font-style:normal;
+  color:var(--muted);white-space:nowrap}
+.axis i.t0{left:0;transform:none}
+.axis i.tend{left:100%;transform:translateX(-100%)}
+.axis i.tcap{font-weight:700}
+
+/* Sectors — equity sectors, then bonds and cash below a divider */
+.sec-group{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.sec-group.non-equity{background:var(--line-soft);border-style:dashed}
+.sec-group-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--muted);margin-bottom:8px}
+.sec-row{display:grid;grid-template-columns:230px 1fr 132px 62px;align-items:center;gap:10px;margin-bottom:6px}
+.sec-row:last-of-type{margin-bottom:0}
+.sec-name{font-size:13px;font-weight:600}
+.sec-name i{font-size:11.5px;font-style:normal;font-weight:500;color:var(--muted)}
+.sec-track{position:relative;height:18px;background:var(--line-soft);border:1px solid var(--line);border-radius:5px}
+.sec-group.non-equity .sec-track{background:#fff}
+.sec-fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.sec-fill.it{background:#1e3fa8}
+.sec-fill.comm{background:#2f5bea}
+.sec-fill.fin{background:#5b83ef}
+.sec-fill.re{background:#8aa6f5}
+.sec-fill.other{background:#9aa3ad}
+/* technology cap marker on the IT row: same dashed style as the other cap lines */
+.sec-cap-line{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #64748b;pointer-events:none}
+/* the cap label belongs to its own marker, on the row it limits — never on the
+   shared numeric axis. The chip sits inside the track so it cannot cover a value. */
+.sec-cap-tag{position:absolute;top:50%;font-size:10.5px;font-weight:700;line-height:14px;
+  color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:4px;
+  padding:0 4px;white-space:nowrap;pointer-events:none}
+.sec-cap-tag.left{transform:translate(-100%,-50%);margin-left:-4px}
+.sec-cap-tag.right{transform:translateY(-50%);margin-left:4px}
+.sec-val{font-size:12.5px;font-weight:700;text-align:right}
+.sec-delta{font-size:12px;font-weight:700;text-align:right;color:var(--accent-ink)}
+
+/* Risk — beta against a 1.0 market benchmark */
+.beta-grid{display:grid;grid-template-columns:minmax(300px,.85fr) 1.15fr;gap:22px;align-items:start}
+.beta-main{display:flex;flex-direction:column;gap:12px}
+.beta-num-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.beta-num{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.beta-of{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.beta-track{position:relative;height:14px;margin-top:26px;border:1px solid var(--line);border-radius:999px;
+  background:linear-gradient(90deg,#e5f6ee,#fdf1de 50%,#fce9ed)}
+.beta-bench{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed #64748b}
+.beta-bench span{position:absolute;top:-19px;left:50%;transform:translateX(-50%);
+  font-size:11px;font-style:normal;color:var(--muted);white-space:nowrap}
+.beta-marker{position:absolute;top:-7px;bottom:-7px;width:14px;margin-left:-7px;border-radius:999px;
+  background:var(--ink);border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.beta-marker.after{background:var(--warn)}
+.beta-marker span{position:absolute;top:17px;left:50%;transform:translateX(-50%);
+  font-size:11.5px;font-weight:700;font-style:normal;white-space:nowrap}
+.beta-ticks{display:flex;justify-content:space-between;margin-top:22px;font-size:11px;color:var(--muted)}
+.beta-expl{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.beta-cover{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;padding:10px 13px;
+  font-size:12.5px;background:var(--info-bg);border-radius:9px}
+.beta-tbl{font-size:12.5px}
+.beta-tbl th{padding:7px 10px}
+.beta-tbl td{padding:6px 10px}
+.new-tag{margin-left:5px;padding:1px 6px;border-radius:999px;background:#12855a;color:#fff;
+  font-size:10.5px;font-style:normal;font-weight:700}
+
+/* Business connections — contribution flow: source nodes → one exposure total */
+.bc-flow{display:grid;grid-template-columns:minmax(0,1fr) 132px 272px;align-items:stretch}
+.bc-sources{display:flex;flex-direction:column;gap:12px}
+.bc-src{flex:1 1 0;display:flex;flex-direction:column;gap:7px;padding:12px 14px;background:#fff;
+  border:1px solid var(--line);border-left:4px solid var(--line);border-radius:11px}
+.bc-src.counted{border-left-color:#12855a}
+.bc-src.planned{border-left-color:var(--accent);background:linear-gradient(180deg,#fbfcff,#fff)}
+.bc-src.connection{border:1px dashed #d9cdf0;border-left:4px solid #6b46c1;
+  background:linear-gradient(180deg,#fdfcff,#fff)}
+body.irm-applied .bc-src.connection{border:1px solid #d9cdf0;border-left:4px solid #6b46c1}
+.bc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bc-head b{font-size:13.5px}
+.bc-desc{margin:0;font-size:12.5px;color:var(--ink)}
+.bc-contrib{align-self:flex-start;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:700;
+  background:var(--ok-bg);color:var(--ok)}
+.bc-contrib.pending{background:var(--warn-bg);color:var(--warn);border:1px dashed #e3c78d}
+.bc-list{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none;font-size:12.5px}
+.bc-note{margin:0;font-size:12px;color:var(--muted)}
+.bc-sub{padding:9px 11px;border-radius:9px}
+.bc-sub.own{background:var(--info-bg);border:1px solid #cdd8f7}
+.bc-sub.fund{background:#f2f6fe;border:1px dashed #b9c9ee}
+.bc-sub-label{display:block;margin-bottom:5px;font-size:10.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.bc-sub-label i{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0}
+.bc-more summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--accent);list-style:none}
+.bc-more summary::-webkit-details-marker{display:none}
+.bc-more summary::before{content:"▸ "}
+.bc-more[open] summary::before{content:"▾ "}
+.bc-more .bc-sub{margin-top:8px}
+.bc-more .bc-note{margin-top:8px}
+
+/* connector column: curved lines converge independently into the total node */
+.bc-gap{position:relative}
+.bc-flows{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bc-flows.f3{display:none}
+body.st-pop.pv-after .bc-flows.f2{display:none}
+body.st-pop.pv-after .bc-flows.f3{display:block}
+.fl{fill:none;stroke:#12855a;stroke-width:2}
+.fl.pending{stroke:#d8b071;stroke-dasharray:5 4}
+body.irm-applied .fl.pending{stroke:#12855a;stroke-dasharray:none}
+
+/* exposure total node */
+.bc-total-node{display:flex;flex-direction:column;gap:8px;padding:14px 16px;
+  border:1px solid #cdd8f7;border-radius:11px;background:linear-gradient(180deg,#f7f9ff,#fff)}
+.bc-total-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.bc-tv{display:none;flex-direction:column;gap:2px}
+.bc-tv b{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.bc-pct{font-size:13.5px;font-weight:650}
+.bc-room{font-size:12px;color:var(--muted)}
+body.st-pop.pv-before.irm-pending .tv-bp,body.st-pop.pv-before.irm-applied .tv-ba,
+body.st-pop.pv-after.irm-pending .tv-ap,body.st-pop.pv-after.irm-applied .tv-aa{display:flex}
+body.st-empty.irm-pending .tv-bp{display:flex}
+body.st-empty.irm-applied .tv-ba{display:flex}
+.bc-cap{margin-top:18px}
+.bc-cap-track{position:relative;height:16px;background:var(--line-soft);border:1px solid var(--line);border-radius:5px}
+.bc-cap-fill{display:none;position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:4px}
+body.st-pop.pv-before.irm-pending .f-bp,body.st-pop.pv-before.irm-applied .f-ba,
+body.st-pop.pv-after.irm-pending .f-ap,body.st-pop.pv-after.irm-applied .f-aa{display:block}
+body.st-empty.irm-pending .f-bp{display:block}
+body.st-empty.irm-applied .f-ba{display:block}
+.bc-cap-line{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed #64748b}
+.bc-cap-line span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+  font-size:10.5px;font-style:normal;color:var(--muted);white-space:nowrap}
+.bc-incl{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:12.5px}
+.bc-incl li::before{content:"+ ";color:var(--ok);font-weight:700}
+.bc-incl li.excluded{color:var(--muted)}
+.bc-incl li.excluded::before{content:"– ";color:var(--warn)}
+.sw.line-counted{width:18px;height:0;background:none;border-top:2px solid #12855a;border-radius:0}
+.sw.line-pending{width:18px;height:0;background:none;border-top:2px dashed #d8b071;border-radius:0}
+
+/* ===== Main nav ===== */
+.main-nav{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.nav-inner{display:flex;gap:8px;height:56px;align-items:center}
+.nav-step{display:flex;align-items:center;gap:9px;background:none;border:none;
+  padding:9px 16px;border-radius:9px;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.nav-step .step-no{font-family:var(--mono);font-size:12px;color:#9aa6bd}
+.nav-step:hover{background:var(--line-soft);color:var(--ink)}
+.nav-step.on{background:var(--info-bg);color:var(--accent-ink)}
+.nav-step.on .step-no{color:var(--accent)}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:340px 1fr;gap:24px;padding:24px 28px 60px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.card:last-child{margin-bottom:0}
+.trade-plan{position:sticky;top:68px}
+.panel-title{font-size:15px;font-weight:700;margin:0 0 16px;letter-spacing:-.01em}
+.plan-toggle{margin-left:8px;padding:2px 4px;background:none;border:none;cursor:pointer;
+  font-size:12.5px;font-weight:600;color:var(--accent)}
+.plan-slim{display:none;width:100%;align-items:center;justify-content:space-between;gap:10px;
+  padding:13px 18px;background:none;border:none;border-radius:var(--radius);cursor:pointer;
+  font:inherit;font-size:13.5px;font-weight:650;line-height:1.4;color:var(--ink);text-align:left}
+.plan-slim:hover{background:var(--line-soft)}
+.plan-slim-caret{font-style:normal;font-size:12px;color:var(--accent)}
+.view-title{font-size:20px;font-weight:720;margin:0 0 16px;letter-spacing:-.02em}
+.view-title.center{text-align:center}
+.card-title{font-size:15px;font-weight:700;margin:0 0 14px}
+.view-footer{display:flex;justify-content:flex-end;margin-top:4px}
+
+/* ===== Fields ===== */
+.field{margin-bottom:18px}
+.field-label{display:block;font-size:12.5px;font-weight:650;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}
+.input{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
+  font-size:14px;background:#fff;color:var(--ink)}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--info-bg)}
+/* the demo covers one stock; the rest are visible but unreachable */
+select.input option:disabled{color:var(--muted)}
+.textarea{min-height:96px;resize:vertical;font-family:inherit}
+.amount-row{display:flex;align-items:center;gap:8px}
+.amount-row .prefix{font-size:18px;color:var(--muted);font-weight:600}
+.amount-input{font-size:20px;font-weight:700;padding:8px 12px}
+.slider{width:100%;margin:6px 0 2px;accent-color:var(--accent)}
+/* the slider's two end figures: the right one is the account's real available cash */
+.slider-ends{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  font-size:11.5px;color:var(--muted)}
+.slider-ends span{white-space:nowrap}
+.slider-ends span:last-child{text-align:right}
+.ref-line{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+.rules-list{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rules-list li{display:flex;justify-content:space-between;padding:9px 13px;font-size:13.5px;border-bottom:1px solid var(--line-soft)}
+.rules-list li:last-of-type{border-bottom:none}
+.rules-list span{color:var(--muted)}
+.plan-empty{padding:6px 0}
+.empty-inline{color:var(--muted);font-size:13.5px;background:var(--line-soft);
+  border:1px dashed var(--line);border-radius:10px;padding:14px;margin:0}
+.inline-num{width:56px;padding:4px 8px;text-align:center}
+
+/* ===== Empty states ===== */
+.empty-state{text-align:center;padding:40px 20px}
+.empty-ico{font-size:38px;margin-bottom:10px;opacity:.7}
+.empty-state p{margin:6px 0}
+
+/* ===== Tables ===== */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--muted);font-weight:650;padding:9px 12px;border-bottom:1px solid var(--line)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.tbl tbody tr:last-of-type td{border-bottom:none}
+.tbl .row-total td{font-weight:700;background:var(--line-soft)}
+.table-scroll{overflow-x:auto}
+
+/* Holdings — expanded ETF look-through and the simulated purchase row.
+   List templates are parked last inside the container, so :last-of-type is used
+   for row-edge rules instead of :last-child. */
+.holdings-tbl tr.row-new td{background:#f2fbf7}
+.fund-detail-row>td{background:var(--line-soft);padding:0 12px 12px}
+.fund-look{border-left:2px solid #b9c9ee;padding:10px 0 2px 13px}
+.fund-look-head{display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+.fund-look-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.fund-look-list li{display:grid;grid-template-columns:64px 1fr 96px 88px;gap:10px;
+  align-items:baseline;font-size:13px}
+.fund-look-list li i{font-style:normal;color:var(--muted);font-size:12.5px;text-align:right}
+.fund-look-list li b:last-child{text-align:right}
+.fund-look-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+
+/* ===== Pills ===== */
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.02em}
+.pill.xs{font-size:10.5px;padding:2px 7px}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.breach{background:var(--breach-bg);color:var(--breach)}
+.pill.muted{background:var(--line-soft);color:var(--muted)}
+.pill.done{background:var(--ok-bg);color:var(--ok)}
+.pill.fact{background:var(--info-bg);color:var(--accent-ink)}
+.pill.direct{background:var(--ok-bg);color:var(--ok)}
+.pill.partial{background:var(--warn-bg);color:var(--warn)}
+.pill.mixed{background:#efeafc;color:#6b46c1}
+.pill.inference{background:#e6f4fb;color:#1a6f96}
+
+/* ===== View 01 — claim ===== */
+.claim-input{margin-bottom:6px}
+.sample-post{background:var(--line-soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.sample-head{font-size:13px;margin-bottom:6px}
+.sample-head[hidden]{display:none}
+.sample-text{margin:0;font-size:14.5px;line-height:1.6}
+/* the post stays editable before and after a check, in the same place */
+.ck-text{display:block;width:100%;background:transparent;border:none;padding:0;margin:0;
+  font-family:inherit;font-size:14.5px;line-height:1.6;color:var(--ink);
+  min-height:92px;resize:vertical}
+.sample-post .ck-text:focus{outline:none;background:#fff;border:none;border-radius:6px;
+  box-shadow:0 0 0 3px rgba(47,91,234,.22)}
+.check-status{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.answer-text{font-size:15px;line-height:1.65;margin:0 0 16px}
+.coverage-grid{display:flex;gap:10px;flex-wrap:wrap}
+.cov{background:var(--line-soft);border:1px solid var(--line);border-radius:10px;
+  padding:10px 16px;text-align:center;min-width:96px}
+.cov b{display:block;font-size:22px;font-weight:750}
+.cov span{font-size:11.5px;color:var(--muted)}
+.stmt-list{display:flex;flex-direction:column;gap:14px}
+.stmt{border:1px solid var(--line);border-radius:11px;padding:16px;background:#fff}
+.stmt-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.quote{font-size:15px;font-weight:600;font-style:italic}
+.tags{display:flex;gap:6px;flex-shrink:0}
+.finding{margin:10px 0 0;font-size:14px}
+.not-prove{margin:8px 0 0;font-size:13.5px;color:var(--muted);
+  background:var(--warn-bg);border-radius:8px;padding:9px 12px}
+.evidence{margin-top:12px}
+.evidence summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--accent);list-style:none}
+.evidence summary::-webkit-details-marker{display:none}
+.evidence summary::before{content:"▸ ";}
+.evidence[open] summary::before{content:"▾ ";}
+.ev-item{border-left:2px solid var(--line);padding:10px 0 10px 14px;margin-top:10px}
+.ev-src{font-size:12.5px;font-weight:650}
+.ev-loc{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.ev-par{font-size:13.5px;margin:6px 0}
+.src-link{font-size:12.5px;color:var(--accent);text-decoration:none}
+.src-link:hover{text-decoration:underline}
+.unassessed{list-style:none;margin:0;padding:0}
+.unassessed li{padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:14px}
+.unassessed li:last-of-type{border-bottom:none}
+
+/* Claim-input actions: sample left, find far right */
+.claim-actions{justify-content:space-between;align-items:center}
+
+/* Results hierarchy: status breakdown */
+.status-breakdown{display:flex;flex-direction:column;gap:8px;margin:16px 0 12px}
+.sb-row{display:grid;grid-template-columns:120px 96px;align-items:center;gap:12px;
+  padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.sb-count{font-size:13px;color:var(--muted)}
+.sb-count b{font-size:16px;color:var(--ink)}
+
+/* ===== View 02 — impact ===== */
+.impact-stack .card{margin-bottom:16px}
+.conclusion-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.concl-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.concl-action{font-size:16px;font-weight:700}
+.concl-amount{font-size:24px;font-weight:750;letter-spacing:-.02em}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kv{background:var(--line-soft);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kv span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kv b{font-size:17px}
+.irm-card{border-color:#e0d7f5;background:linear-gradient(180deg,#fdfcff,#fff)}
+.irm-current{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.irm-disclosure{font-size:13.5px;margin:8px 0}
+.irm-counting{font-size:14px;font-weight:600}
+.irm-candidate-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;margin:16px 0 8px}
+/* nothing to warn about while the candidate matches the adopted basis */
+.irm-candidate-label:empty{display:none}
+.irm-choices{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;
+  border:1px dashed var(--line);border-radius:10px;padding:10px;background:var(--line-soft)}
+.choice{display:flex;align-items:center;gap:10px;font-size:14px;
+  border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:#fff;cursor:pointer}
+.irm-preview{margin:6px 0 14px}
+.irm-sensitivity{background:var(--info-bg);border-radius:9px;padding:11px 14px;font-size:13.5px;margin-bottom:6px}
+.save-card{border-color:#cfe6da;background:linear-gradient(180deg,#fbfffd,#fff)}
+/* heading and action on one row: with the grey note gone there is nothing between them */
+.save-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.save-row .card-title{margin:0}
+
+/* Your plan: prominent shares + rules editor */
+.shares-block{display:flex;align-items:baseline;gap:12px;margin-top:12px;padding:12px 14px;
+  background:var(--line-soft);border:1px solid var(--line);border-radius:10px}
+.shares-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.shares-count{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.shares-ref{font-size:12.5px;color:var(--muted)}
+.rules-editor{display:none;margin-top:10px;border:1px dashed var(--line);border-radius:10px;padding:12px;background:var(--line-soft)}
+.rules-editor.open{display:block}
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rule-input label{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.rule-input .input{padding:7px 9px;font-size:13.5px}
+.rules-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.draft-note{font-size:12px;color:var(--warn);margin:8px 0 0;display:none}
+.rules-editor.is-draft .draft-note{display:block}
+
+/* Path 2 — combined portfolio impact */
+.pi-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+.pi-amount{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.pi-shares{font-size:18px;font-weight:750}
+.pi-join{font-size:15px;font-weight:600}
+.conclusion-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.cb-text{font-size:14px;font-weight:650;color:var(--ink)}
+/* every active cap breach is named in the banner itself, one line each; an empty
+   list contributes no height, so the single-breach banner is unchanged */
+.cb-lines{display:flex;flex-direction:column}
+.cb-line{font-size:13.5px;font-weight:600;margin-top:3px}
+/* the box takes the colour of the actual outcome — a passing trade looks passing */
+.conclusion-banner.ok{background:var(--ok-bg);border-color:#bfe3d2}
+.conclusion-banner.ok .cb-text{color:var(--ok)}
+.conclusion-banner.warn{background:var(--warn-bg);border-color:#e3c78d}
+.conclusion-banner.warn .cb-text{color:var(--warn)}
+.conclusion-banner.breach{background:var(--breach-bg);border-color:#ecc6cf}
+.conclusion-banner.breach .cb-text{color:var(--breach)}
+.conclusion-banner.muted{background:var(--line-soft);border-color:var(--line)}
+.conclusion-banner.muted .cb-text{color:var(--muted)}
+.ba-rows{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.ba-row{display:grid;grid-template-columns:minmax(120px,1.3fr) 84px 18px 92px 108px 84px;align-items:center;gap:8px;
+  padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.ba-row .ba-label{font-size:13.5px;font-weight:600;text-align:left}
+.ba-row .ba-before{font-size:13.5px;color:var(--muted);text-align:right}
+.ba-arrow2{color:var(--muted);text-align:center}
+.ba-row .ba-after{font-size:16px;font-weight:750;text-align:right}
+.ba-row .ba-after.breach-text{color:var(--breach)}
+.ba-limit{font-size:12px;color:var(--muted);text-align:right}
+.ba-status{text-align:right}
+.five-companies{margin:4px 0 8px}
+.five-companies summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--accent);list-style:none}
+.five-companies summary::-webkit-details-marker{display:none}
+.five-companies summary::before{content:"▸ "}
+.five-companies[open] summary::before{content:"▾ "}
+.five-companies .tbl{margin-top:10px}
+
+/* Path 2 — stress test */
+.stress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stress-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.stress-title{font-size:14px;font-weight:700}
+.stress-trigger{font-size:12.5px;color:var(--muted)}
+.stress-loss{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.stress-before{font-size:13px;color:var(--muted)}
+.stress-after{font-size:18px;font-weight:750;color:var(--breach)}
+.stress-expl{font-size:12.5px;color:var(--muted);margin:0}
+.stress-note{font-size:12px;color:var(--muted);margin:12px 0 0}
+
+/* ===== View 03 — decision summary ===== */
+.outdated-notice{background:var(--warn-bg);color:var(--warn);border-radius:9px;
+  padding:11px 14px;font-size:13.5px;margin:12px 0}
+
+/* Current-plan strip (small, top) */
+.current-strip{padding:12px 16px;margin-bottom:16px}
+.strip-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.strip-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.strip-plan{font-size:14px}
+.strip-actions{margin-left:auto;display:flex;gap:8px}
+.strip-hint{margin:8px 0 0}
+.current-strip .outdated-notice{margin:10px 0 0}
+
+/* Saved decision (most of the space) */
+.saved-decision{display:flex;flex-direction:column;gap:16px}
+.saved-decision .card{margin-bottom:0}
+
+/* Decision header */
+.decision-header{border-color:#cdd8f7}
+.dh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.dh-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.dh-main{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.dh-action{font-size:17px;font-weight:700}
+.dh-amount{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.dh-shares{font-size:15px;color:var(--muted)}
+.dh-outcome{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* the frozen record names every cap breach it found, not just the first */
+.dh-breaches{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.dh-breaches li{font-size:13px;font-weight:650;color:var(--breach);margin-top:6px}
+
+/* Before/after charts */
+.impact-visual .chart{margin-bottom:24px}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.chart-title{font-size:14px;font-weight:700}
+.chart-cap{font-size:12px;color:var(--muted)}
+.chart-row{display:grid;grid-template-columns:56px 1fr 64px;align-items:center;gap:10px;margin-bottom:6px}
+.chart-axis{font-size:12.5px;color:var(--muted);font-weight:600}
+.chart-val{font-size:13.5px;font-weight:700;text-align:right}
+.chart-val.breach-text{color:var(--breach)}
+.bar-track{position:relative;height:26px;background:var(--line-soft);border:1px solid var(--line);border-radius:6px}
+.bar-fill{position:absolute;left:0;top:0;bottom:0;width:100%;display:flex;border-radius:5px;overflow:hidden}
+.seg{height:100%}
+.seg.etf{background:#9db9f2}
+.seg.new{background:var(--accent)}
+/* the adopted Iron Mountain share, hatched so it reads as a different kind of
+   contribution; at 0% it becomes a faint dashed outline of what is not counted */
+.seg.irm{background:repeating-linear-gradient(45deg,#d8b071 0 3px,#f2e5cd 3px 7px)}
+.seg.irm.potential{background:none;border:1px dashed #d8b071}
+.cap-line{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed #64748b}
+.breach-label{margin:8px 0 0;font-size:13px;color:var(--breach);background:var(--breach-bg);border-radius:8px;padding:8px 12px}
+.ok-label{margin:8px 0 0;font-size:13px;color:var(--ok)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.lg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.sw.etf{background:#9db9f2}
+.sw.new{background:var(--accent)}
+.sw.irm{background:repeating-linear-gradient(45deg,#d8b071 0 3px,#f2e5cd 3px 7px)}
+.sw.irm.potential{background:none;border:1px dashed #d8b071}
+.sw.capline{width:2px;height:14px;border-radius:0;background:#64748b}
+
+/* Cash & equity before/after */
+.ba-stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.ba-stat{display:flex;align-items:baseline;gap:8px;background:var(--line-soft);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.ba-stat .ba-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700;text-align:left}
+.ba-stat .ba-before{font-size:15px;color:var(--muted);text-align:left}
+.ba-stat .ba-arrow{color:var(--muted)}
+.ba-stat .ba-after{font-size:17px;font-weight:750;text-align:left}
+
+/* Supporting record (concise grouped rows) */
+.supporting .sup-group{margin-bottom:16px}
+.supporting h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+.sup-rows{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sup-row{display:flex;justify-content:space-between;gap:14px;padding:9px 13px;font-size:13.5px;border-bottom:1px solid var(--line-soft)}
+.sup-row:last-child{border-bottom:none}
+.sup-row span{color:var(--muted)}
+
+/* Equal emphasis for the two decision sections */
+.emph-card{border-top:3px solid var(--accent)}
+.emph-card>.card-title{font-size:16px;margin-bottom:14px}
+
+/* Claims check rows */
+.cc-overall{font-size:14.5px;line-height:1.6;margin:0 0 8px}
+.cc-counts{font-size:12.5px;margin:0 0 14px}
+.cc-rows{display:flex;flex-direction:column;gap:10px}
+.cc-row{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.cc-row-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.cc-quote{font-size:13.5px;font-weight:600;font-style:italic}
+.cc-finding{font-size:13.5px;margin:8px 0 0}
+.cc-notprove{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.cc-notprove b{color:var(--warn)}
+.cc-links{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.cc-links>[data-list]{display:contents}
+.cc-more summary{cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:600;list-style:none;display:inline}
+.cc-more summary::-webkit-details-marker{display:none}
+.cc-more summary::before{content:"▸ "}
+.cc-more[open] summary::before{content:"▾ "}
+.cc-ev{margin-top:8px;border-left:2px solid var(--line);padding-left:12px}
+.cc-ev-item{font-size:12.5px;margin:6px 0;color:var(--muted)}
+.cc-ev-item b{color:var(--ink)}
+.cc-unassessed{margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:12px 14px;background:var(--line-soft)}
+.cc-unassessed .hint{margin:8px 0 0}
+.cc-unchecked{text-align:center;padding:24px 16px}
+.cc-unchecked p{margin:6px 0}
+
+/* ===== Compact strip ===== */
+.compact-strip{position:fixed;bottom:0;left:0;right:0;z-index:45;background:var(--ink);
+  color:#fff;border-top:1px solid #000;box-shadow:0 -4px 16px rgba(0,0,0,.15)}
+.strip-inner{display:flex;gap:26px;align-items:center;height:50px;flex-wrap:wrap}
+.strip-item{font-size:13px;color:#c7cede}
+.strip-item b{color:#fff;font-size:14px}
+
+/* ===== Account connection (the screen before 01 Claims check) =====
+   One centred card: what the product does, the single connected account, and the
+   live import checks. Deliberately no sign-in affordance — this is a read-only
+   connect step, so there is no field, logo or credential anywhere in it. */
+.connect-view{padding:56px 0 80px}
+.connect-wrap{max-width:720px}
+.connect-card{padding:28px 30px}
+.connect-title{font-size:22px;font-weight:720;letter-spacing:-.02em;margin:0 0 8px}
+.connect-lede{margin:0 0 20px;font-size:14.5px;color:var(--muted);max-width:62ch}
+.acct-row{display:flex;align-items:center;gap:18px;width:100%;text-align:left;
+  font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;padding:14px 16px;cursor:pointer;transition:.15s}
+.acct-row:hover:not(:disabled){border-color:var(--accent);background:#fafbff}
+.acct-row:disabled{cursor:default;opacity:.7}
+.acct-id{display:flex;flex-direction:column;gap:3px;min-width:0}
+.acct-broker{font-weight:650;font-size:15px}
+.acct-sub{font-size:12.5px;color:var(--muted)}
+/* name and details on the left, the single action on the right */
+.acct-go{margin-left:auto;font-size:13px;font-weight:650;color:var(--accent);white-space:nowrap}
+.import-box{margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px}
+.import-head{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13.5px;font-weight:650}
+.import-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.import-step{display:grid;grid-template-columns:16px 1fr auto;gap:9px;align-items:start;
+  font-size:13px;padding:7px 10px;border:1px solid var(--line-soft);border-radius:8px;background:#fcfdff}
+.import-step.bad{border-color:#ecc6cf;background:var(--breach-bg)}
+.ist-mark{font-family:var(--mono);font-size:12px;color:var(--ok);line-height:1.55}
+.import-step.bad .ist-mark{color:var(--breach)}
+.ist-text b{font-weight:650}
+.ist-text span{color:var(--muted)}
+.import-fail,.import-done{margin-top:12px}
+
+/* ===== Guide drawer · Agent activity =====
+   On desktop the panel is docked: the page gives it room instead of being covered,
+   so the plan controls stay usable while the activity updates. Narrower windows fall
+   back to the overlay plus scrim (see the media query at the end of this file).
+   Roles are badged per step, never per group. */
+.header-actions{display:flex;align-items:center;gap:8px}
+/* Language switch: always visible in the header, and deliberately bilingual in both
+   languages so the entry point is recognisable before and after switching. */
+.lang-switch{display:flex;align-items:center;gap:2px;margin-right:6px;padding:3px 4px;
+  border:1px solid var(--line);border-radius:999px;background:#fff}
+.lang-opt{background:none;border:0;border-radius:999px;padding:4px 11px;cursor:pointer;
+  font:inherit;font-size:12.5px;font-weight:600;line-height:1.4;color:var(--muted);transition:.15s}
+.lang-opt:hover{color:var(--ink);background:var(--line-soft)}
+.lang-opt.on{background:var(--accent);color:#fff}
+.lang-sep{color:var(--line);font-size:12px}
+
+/* Simplified Chinese. The Latin display stack has no CJK faces, so the whole page
+   switches to one that does; the tighter tracking used for the Latin headings is
+   released, because negative letter-spacing closes CJK glyphs up into a block, and
+   the line height is opened slightly — CJK needs more air than Latin at the same
+   size. Nothing else moves: the layout, the charts and every measurement are shared. */
+body.lang-zh{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB",
+    "Microsoft YaHei","Noto Sans SC","Source Han Sans SC",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.7;
+}
+body.lang-zh .brand-name,
+body.lang-zh .beta-num,
+body.lang-zh .bc-tv b,
+body.lang-zh h1,body.lang-zh h2,body.lang-zh h3{letter-spacing:0}
+/* A Chinese label is often wider than the English one it replaced, so the small
+   fixed-height chips break rather than clip. */
+body.lang-zh .pill,body.lang-zh .act-st,body.lang-zh .lang-opt,
+body.lang-zh .sec-cap-tag,body.lang-zh .demo-label{overflow-wrap:anywhere}
+.act-count{display:inline-block;min-width:18px;margin-left:2px;padding:0 5px;border-radius:999px;
+  background:var(--info-bg);color:var(--accent-ink);font-family:var(--mono);font-size:11px;font-weight:700}
+.act-count[hidden]{display:none}
+/* Right-edge tabs: the two entries into the drawer, reachable at any scroll position.
+   They hide while the drawer is open, and below 1100px the header's Guide button
+   takes over (see .header-guide). Deliberately loud: accented, bold and wide enough
+   to read at a glance, because they are the only way into the panel on a laptop. */
+.edge-tabs{position:fixed;top:140px;right:0;z-index:55;display:flex;flex-direction:column;gap:10px}
+.edge-tab{display:flex;flex-direction:column;align-items:center;gap:11px;width:40px;padding:18px 8px;
+  border:1px solid #b9cbf6;border-right:0;border-radius:13px 0 0 13px;background:var(--info-bg);
+  box-shadow:-3px 5px 16px rgba(20,26,38,.16);color:var(--accent-ink);font:inherit;cursor:pointer}
+.edge-tab:hover{background:#dbe5fc;border-color:var(--accent)}
+.edge-arrow{font-style:normal;font-size:18px;font-weight:800;line-height:1;color:var(--accent)}
+.edge-label{writing-mode:vertical-rl;font-size:13.5px;font-weight:750;letter-spacing:.07em}
+.edge-tab .act-count{margin-left:0;background:var(--accent);color:#fff}
+/* Help is the secondary entry, but it still has to stand out from the page */
+.edge-tab.secondary{background:var(--card);border-color:#c3ccdd;color:var(--ink)}
+.edge-tab.secondary:hover{background:var(--line-soft);border-color:var(--accent)}
+body.guide-open .edge-tabs{display:none}
+.header-guide{display:none}
+/* keep the tabs clear of anything clickable at the right edge */
+@media (min-width:1101px){body{padding-right:44px}}
+@media (max-width:1100px){
+  .edge-tabs{display:none}
+  .header-guide{display:inline-block}
+}
+.guide-scrim{position:fixed;inset:0;background:rgba(20,26,38,.28);z-index:60;display:none}
+body.guide-open .guide-scrim{display:block}
+.guide-drawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:92vw;z-index:61;
+  background:var(--card);border-left:1px solid var(--line);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;transform:translateX(100%);transition:transform .18s ease}
+body.guide-open .guide-drawer{transform:none}
+.gd-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.gd-tabs{display:flex;gap:6px}
+.gd-tab{background:none;border:none;padding:7px 12px;border-radius:9px;font:inherit;font-size:13.5px;
+  font-weight:650;color:var(--muted);cursor:pointer}
+.gd-tab.on{background:var(--info-bg);color:var(--accent-ink)}
+.gd-close{margin-left:auto;background:none;border:none;font-size:15px;color:var(--muted);cursor:pointer;
+  padding:4px 8px;border-radius:8px}
+.gd-close:hover{background:var(--line-soft);color:var(--ink)}
+.gd-body{overflow-y:auto;padding:14px 16px 26px}
+.gd-lede{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.role{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:999px}
+.role.human{background:var(--info-bg);color:var(--accent-ink)}
+.role.data{background:#e8f4ee;color:#1c6b45}
+.role.code{background:#eef0f5;color:#3f4a5f}
+.role.llm{background:#efeafc;color:#6b46c1}
+/* compact badge legend; the four full descriptions live behind the expander */
+.act-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 8px}
+.act-legend-note{margin-left:auto;font-size:11px;font-style:italic;color:var(--muted)}
+.act-who{margin:0 0 12px;border:1px solid var(--line-soft);border-radius:9px;background:#fcfdff}
+.act-who summary{padding:7px 11px;font-size:12px;font-weight:650;color:var(--accent);cursor:pointer;list-style:none}
+.act-who summary::-webkit-details-marker{display:none}
+.act-who-body{display:flex;flex-direction:column;gap:6px;padding:0 11px 10px;
+  font-size:12px;line-height:1.45;color:var(--muted)}
+.act-who-body div{display:flex;gap:8px;align-items:baseline}
+.act-empty{margin:0;padding:18px 14px;border:1px dashed var(--line);border-radius:10px;
+  background:var(--line-soft);font-size:13px;color:var(--muted)}
+.act-group{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:10px}
+/* two predictable lines: title + scripted tag + the secondary timestamp, then the
+   processing pill beside the financial-outcome pill */
+.act-head{display:flex;flex-direction:column;gap:6px;padding:9px 12px;cursor:pointer;list-style:none}
+.act-head::-webkit-details-marker{display:none}
+.act-head-main{display:flex;align-items:center;gap:7px;min-width:0}
+.act-head-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.act-title{font-size:13.5px;font-weight:700}
+.act-scripted{font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;
+  font-style:normal;color:#6b46c1;background:#efeafc;border-radius:999px;padding:2px 7px}
+.act-scripted.hidden{display:none}
+.act-time{margin-left:auto;flex:0 0 auto;font-family:var(--mono);font-size:11px;color:var(--muted);opacity:.75}
+.act-body{padding:0 12px 12px;border-top:1px solid var(--line-soft)}
+.act-hist{margin:9px 0 0;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--warn)}
+.act-steps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.act-step{display:grid;grid-template-columns:50px 1fr;gap:8px;align-items:start;font-size:12.5px}
+/* one compact row: role badge, action, its own status label, then the short result */
+.act-step-line{display:flex;align-items:baseline;gap:7px}
+.act-step-line>span:first-child{color:var(--muted);min-width:0}
+.act-st{margin-left:auto;flex:0 0 auto;font-style:normal;font-size:9.5px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:4px;
+  color:var(--muted);background:var(--line-soft)}
+.act-st.running{color:var(--accent-ink);background:var(--info-bg)}
+.act-st.done{color:#1c6b45;background:#e8f4ee}
+.act-st.failed{color:var(--breach);background:var(--breach-bg)}
+.act-st.cancelled{color:var(--warn);background:var(--warn-bg)}
+.act-st.scripted{color:#6b46c1;background:#efeafc}
+.act-step-text b{display:block;font-weight:600;color:var(--ink);margin-top:1px}
+.act-step-text b:empty{display:none}
+.act-step-links{display:flex;flex-direction:column;gap:3px;margin-top:5px}
+.act-step-links.hidden{display:none}
+.act-step-links .src-link{font-size:11.5px}
+
+/* ===== Guide drawer · Help and methods =====
+   The consolidated small print, in one shared panel beside Agent activity. Topics
+   are anchored so a contextual help link anywhere on the page can open this same
+   drawer straight at the relevant one; .gd-body scrolls, the page beneath does not. */
+.help-link{background:none;border:none;padding:0;margin-left:5px;font:inherit;font-size:inherit;
+  color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.help-link:hover{color:var(--accent-ink)}
+.hm-more{margin-top:5px}
+/* a help link that is the whole paragraph (the sentence it replaced is gone) */
+.help-link:only-child{margin-left:0}
+.hm-nav{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px;padding-bottom:12px;
+  border-bottom:1px solid var(--line-soft)}
+.hm-nav button{background:var(--line-soft);border:1px solid var(--line);border-radius:999px;
+  padding:4px 10px;font:inherit;font-size:11.5px;font-weight:650;color:var(--muted);cursor:pointer}
+.hm-nav button:hover{background:var(--info-bg);border-color:#cdd8f7;color:var(--accent-ink)}
+.hm-topic{margin:0 -5px 18px;padding:3px 5px;border-radius:10px;scroll-margin-top:8px;
+  transition:background .45s ease}
+.hm-topic.hm-flash{background:var(--info-bg)}
+.hm-topic h3{margin:0 0 8px;font-size:14.5px;font-weight:720;letter-spacing:-.01em}
+.hm-topic h4{margin:14px 0 5px;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--muted)}
+.hm-topic p{margin:0 0 8px;font-size:12.5px;line-height:1.55}
+.hm-list{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.hm-list li{position:relative;padding-left:12px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.hm-list li::before{content:"\00b7";position:absolute;left:2px;font-weight:700;color:var(--muted)}
+.hm-list b{color:var(--ink);font-weight:650}
+.hm-src{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+.hm-src li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;
+  border:1px solid var(--line-soft);border-radius:9px;background:#fcfdff}
+.hm-src .src-link{font-size:12.5px;font-weight:600}
+.hm-src span{font-size:11.5px;color:var(--muted)}
+.hm-foot{margin:0;padding:9px 11px;border-radius:9px;background:var(--line-soft);
+  font-size:12px;color:var(--muted)}
+
+/* ===== Footer ===== */
+/* One compliance line, shown on every screen including Import holdings. No max-width:
+   it runs the full content width on a laptop and simply wraps on narrower ones. */
+.app-footer{background:var(--card);border-top:1px solid var(--line);padding:22px 0;margin-top:20px}
+.app-footer p{margin:0 0 6px;font-size:12.5px;color:var(--muted)}
+/* The connect screen is short, so the line is pushed down to the bottom of the
+   viewport there instead of floating just under the card. */
+body.v00{display:flex;flex-direction:column;min-height:100vh}
+body.v00 .app-footer{margin-top:auto}
+
+/* ===== State visibility =====
+   Each pair is driven by one independent piece of application state, so a
+   missing trade, a missing check and a missing record never imply each other. */
+/* trade: a valid, cash-funded plan exists */
+body.st-empty .only-pop{display:none}
+body.st-pop .only-empty{display:none}
+/* selection: a stock is chosen in Your plan */
+body.sel-none .only-sel-stock{display:none}
+body.sel-stock .only-sel-none{display:none}
+/* portfolio expansion */
+body.pf-collapsed .only-pf-expanded{display:none}
+body.pf-expanded .only-pf-collapsed{display:none}
+/* saved-record freshness */
+body.sum-current .only-sum-outdated{display:none}
+body.sum-outdated .only-sum-current{display:none}
+/* the saved record's claims status */
+body.claim-checked .only-claim-unchecked{display:none}
+body.claim-unchecked .only-claim-checked{display:none}
+/* live claims check for the current text */
+body.ck-none .only-ck-done{display:none}
+body.ck-done .only-ck-none{display:none}
+/* a decision summary exists */
+body.rec-none .only-rec-saved{display:none}
+body.rec-saved .only-rec-none{display:none}
+/* Portfolio perspective state (pv-*): Overview shows both; the other tabs show the selected one.
+   Kept separate from the .ba-* before/after value styles used inside impact rows and stat chips. */
+body.pv-before .only-pv-after{display:none}
+body.pv-after .only-pv-before{display:none}
+/* No valid trade: the baseline stays available and "After" is unavailable */
+body.st-empty .only-pv-after{display:none}
+body.st-empty .only-pv-before{display:revert}
+body.st-empty .ba-toggle button[data-ba="pv-after"]{opacity:.45;cursor:not-allowed}
+/* Iron Mountain basis state — affects the Business connections tab only */
+body.irm-pending .only-irm-applied{display:none}
+body.irm-applied .only-irm-pending{display:none}
+.pv-note{margin:0 0 10px;padding:7px 11px;font-size:12.5px;color:var(--warn);
+  background:var(--warn-bg);border-radius:8px}
+body.v01 #view-02,body.v01 #view-03{display:none}
+body.v02 #view-01,body.v02 #view-03{display:none}
+body.v03 #view-01,body.v03 #view-02{display:none}
+/* Your plan: collapsible on 01, always full on 02, absent on 03 — the summary takes
+   the full width and the plan is edited from "Back to analysis". Collapsing keeps the
+   panel's own column: the same width, header height only, so the claims card beside it
+   does not move. */
+body.v02 .plan-toggle,body.v03 .plan-toggle{display:none}
+body.v01.plan-closed .trade-plan{padding:0}
+body.v01.plan-closed .plan-body{display:none}
+body.v01.plan-closed .plan-slim{display:flex}
+body.v03 .trade-plan{display:none}
+body.v03 .layout{grid-template-columns:1fr}
+/* Account connection: the whole analysis is unreachable until holdings are imported */
+body.v01 #view-00,body.v02 #view-00,body.v03 #view-00{display:none}
+/* The compliance footer is the one thing that shows on every screen, Import holdings
+   included; display:none drops the others with their padding, border and margin. */
+body.v00 .portfolio-overview,body.v00 .main-nav,body.v00 main.layout,body.v00 .compact-strip{display:none}
+/* Import phase: idle (nothing started), running, done, failed */
+body.cn-idle .import-box{display:none}
+body.cn-idle .only-cn-running,body.cn-idle .only-cn-done,body.cn-idle .only-cn-failed{display:none}
+body.cn-running .only-cn-idle,body.cn-running .only-cn-done,body.cn-running .only-cn-failed{display:none}
+body.cn-done .only-cn-idle,body.cn-done .only-cn-running,body.cn-done .only-cn-failed{display:none}
+body.cn-failed .only-cn-idle,body.cn-failed .only-cn-running,body.cn-failed .only-cn-done{display:none}
+/* Compact strip: Portfolio impact only, valid trade, expanded portfolio, and the
+   expanded panel has scrolled above the viewport (strip-on is set from a scroll check) */
+.compact-strip{display:none}
+body.v02.pf-expanded.st-pop.strip-on .compact-strip{display:block}
+/* Guide drawer tab: one panel at a time, both inside the same scrolling body */
+body.gd-activity .only-gd-help{display:none}
+body.gd-help .only-gd-activity{display:none}
+
+/* Narrow desktop: stack plan above content */
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr}
+  .trade-plan{position:static}
+  .stress-grid{grid-template-columns:1fr}
+  .sb-row{grid-template-columns:110px 90px;row-gap:4px}
+  .cmp-row{grid-template-columns:150px 1fr 116px;row-gap:4px}
+  .cmp-status{grid-column:2 / -1;text-align:left}
+  .cmp-row.axis-row .cmp-status{display:none}
+  .sec-row{grid-template-columns:170px 1fr 120px;row-gap:4px}
+  .sec-delta{grid-column:2 / -1;text-align:left}
+  .beta-grid{grid-template-columns:1fr}
+  .bc-flow{grid-template-columns:1fr;gap:10px}
+  .bc-gap{display:none}
+  .bc-src{flex:0 0 auto}
+}
+
+/* Docked Guide panel on desktop: the page hands the drawer its own 412px instead of
+   being covered by it, so the plan controls stay clickable and readable while the
+   activity updates. Below this width the overlay and its blocking scrim come back.
+   Placed last so it overrides the unconditional scrim and strip rules above. */
+@media (min-width:1000px){
+  body.guide-open{padding-right:412px}
+  body.guide-open .guide-scrim{display:none}
+  body.guide-open .guide-drawer{box-shadow:none}
+  body.guide-open .compact-strip{right:412px}
+}
